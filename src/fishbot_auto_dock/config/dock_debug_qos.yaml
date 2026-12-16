@@ -1,0 +1,21 @@
+# Preserve static TF and the locked target when recording after startup.
+/tf_static:
+  history: keep_last
+  depth: 100
+  reliability: reliable
+  durability: transient_local
+/docking/locked_markers:
+  history: keep_last
+  depth: 1
+  reliability: reliable
+  durability: transient_local
+/docking/status:
+  history: keep_last
+  depth: 100
+  reliability: reliable
+  durability: transient_local
+/scan:
+  history: keep_last
+  depth: 100
+  reliability: best_effort
+  durability: volatile

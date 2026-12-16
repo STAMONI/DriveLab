@@ -1,0 +1,12 @@
+build/
+install/
+log/
+.ros_logs/
+__pycache__/
+*.pyc
+*.wav
+ai2wav.py
+ai2wav.sh
+generate_tts_wav.py
+send_wav_to_fishbot.py
+tts_direct_to_fishbot.py

@@ -1,0 +1,8 @@
+sherpa_asr_node:
+  ros__parameters:
+    audio_topic: /speech/vad/segment
+    final_topic: /speech/asr/final
+    partial_topic: /speech/asr/partial
+    service_name: /speech/asr/enable
+    num_threads: 4
+    use_itn: true

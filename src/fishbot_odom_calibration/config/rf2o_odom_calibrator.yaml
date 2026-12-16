@@ -1,0 +1,37 @@
+rf2o_odom_calibrator:
+  ros__parameters:
+    wheel_odom_topic: /odom
+    laser_odom_topic: /odom_rf2o
+    imu_topic: /imu
+    cmd_vel_topic: /cmd_vel
+    base_driver_node: /fishbot_base_driver
+    use_imu: false
+    start_on_launch: true
+    write_robot_config: true
+    motor_mode: diff_2wd
+    turns_per_trial: 2.0
+    trial_count: 2
+    angular_speed: 0.35
+    linear_speed: 0.12
+    straight_distance: 0.5
+    backward_distance: 0.5
+    settle_time: 2.0
+    control_rate: 20.0
+    phase_timeout: 60.0
+    max_topic_age: 0.5
+    topic_recovery_timeout: 3.0
+    max_stamp_delta: 0.3
+    yaw_lr_tolerance: 0.05
+    imu_yaw_tolerance: 0.05
+    max_rotation_xy_drift: 0.35
+    min_yaw: 11.31
+    min_distance: 0.2
+    calib_2dx_old: 1.0
+    calib_2dyaw_old: 1.0
+    calib_4dx_old: 1.0
+    calib_4dyaw_old: 1.0
+    calib_mx_old: 1.0
+    calib_myaw_old: 1.0
+    wheel_dis_2wd_old: 165.0
+    wheel_dis_4wd_old: 330.0
+    report_path: /tmp/fishbot_odom_calibration_report.json

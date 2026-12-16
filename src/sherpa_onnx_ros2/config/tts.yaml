@@ -1,0 +1,20 @@
+sherpa_tts_node:
+  ros__parameters:
+    input_topic: /speech/tts/input
+    output_topic: /audio/spk
+    service_name: /speech/tts/enable
+    sid: 1
+    speed: 1.0
+    volume_gain: 1.0
+    num_threads: 4
+    chunk_ms: 64
+    pre_speech_silence_ms: 0
+    pre_speech_tone_ms: 0
+    pre_speech_tone_level: 0.0
+    pre_speech_lead_ms: 0
+    pre_speech_lead_level: 0.0
+    short_text_max_chars: 2
+    short_text_max_speech_ms: 400
+    short_text_lead_ms: 0
+    short_text_lead_level: 0.0
+    post_speech_silence_ms: 150

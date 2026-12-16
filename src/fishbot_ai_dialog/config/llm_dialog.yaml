@@ -1,0 +1,26 @@
+llm_dialog_node:
+  ros__parameters:
+    kws_topic: /speech/kws/detected
+    asr_final_topic: /speech/asr/final
+    asr_service_name: /speech/asr/enable
+    tts_input_topic: /speech/tts/input
+    cmd_vel_topic: /cmd_vel
+    image_topic: /image
+    wake_reply_reenable_delay_sec: 1.0
+    wake_window_sec: 10.0
+    wake_cooldown_sec: 1.5
+    single_turn_mode: true
+    history_turns: 6
+    system_prompt: "你是鱼香ROS机器人语音助手。你可以和用户自然对话，也可以在必要时调用工具完成任务。遇到需要执行终端命令、控制机器人移动、查看相机画面时，优先调用工具，不要假装已经执行。执行完工具后，根据工具结果用简短自然中文回复用户。"
+    llm_api_url: "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
+    llm_model: "qwen3.8-27b"
+    vision_api_url: "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
+    vision_model: "qwen3-vl-plus"
+    llm_temperature: 0.7
+    llm_timeout_sec: 20.0
+    vision_timeout_sec: 40.0
+    vision_max_image_edge: 960
+    vision_jpeg_quality: 75
+    shell_tool_timeout_sec: 10.0
+    max_shell_output_chars: 1200
+    api_key: ""

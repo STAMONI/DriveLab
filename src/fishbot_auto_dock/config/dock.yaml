@@ -1,0 +1,86 @@
+fishbot_auto_dock:
+  ros__parameters:
+    detect_only: true
+    scan_topic: /scan
+    battery_topic: /battery
+    # Nav2 velocity_smoother takes /cmd_vel_nav and alone drives /cmd_vel.
+    cmd_topic: /cmd_vel_nav
+    staging_topic: /docking/staging_pose
+    # Unconfigured placeholders; filled by `ros2 run fishbot_auto_dock save_staging_pose`.
+    staging_configured: true
+    staging_x_m: 0.242815
+    staging_y_m: 0.039301
+    staging_yaw_rad: 0.134741664
+    existing_control_mode_topic: /fishbot_charge/control_mode
+    base_frame: base_link
+    odom_frame: odom
+    map_frame: map
+    arm_length_m: 0.047
+    opening_width_m: 0.081
+    roi_min_x_m: -0.90
+    roi_max_x_m: 0.0
+    roi_abs_y_m: 0.35
+    cluster_gap_m: 0.025
+    line_error_m: 0.005
+    arm_tolerance_m: 0.012
+    opening_tolerance_m: 0.012
+    depth_tolerance_m: 0.008
+    min_points_per_arm: 3
+    dock_lock_hit_count: 3
+    dock_lock_window_s: 3.0
+    stable_position_m: 0.025
+    stable_yaw_rad: 0.12
+    # A new persistent pose requires three consistent detections within 3 s.
+    dock_position_change_distance_m: 0.06
+    dock_position_change_yaw_rad: 0.25
+    # Median window for the published pose/marker; motion control uses raw scans.
+    detection_smoothing_frames: 5
+    # Detection is needed to lock the dock once; locked odom target drives motion.
+    odom_timeout_s: 0.5
+    nav_timeout_s: 120.0
+    docking_timeout_s: 120.0
+    # Search with a 0.30 rad/s in-place turn, limited to two full revolutions.
+    search_angular_speed_rps: 0.30
+    search_max_rotation_rad: 12.5663706144
+    charge_wait_s: 10.0
+    charging_stable_s: 2.0
+    battery_timeout_s: 2.0
+    charging_status_value: 1
+    # Measured at confirmed charging status=1 and current about +1.94 A.
+    calibrated: true
+    target_base_x_m: -0.099634
+    target_base_y_m: -0.033914
+    target_base_yaw_rad: 2.725126881
+    max_target_yaw_offset_rad: 0.65
+    # Heading tolerance for centerline travel and near-target correction.
+    heading_tolerance_rad: 0.15
+    # Once settled, tolerate small odometry noise without restarting the turn.
+    heading_exit_tolerance_rad: 0.22
+    # Rear entry requires tighter alignment than the B-to-A approach.
+    rear_heading_tolerance_rad: 0.05
+    rear_heading_exit_tolerance_rad: 0.07
+    # Turn faster during rear alignment; reverse steering keeps its own limit.
+    align_angular_gain: 1.2
+    align_max_angular_speed_rps: 0.35
+    # The observed 0.16 rad/s trim command did not turn; 0.30 rad/s search did.
+    min_turn_speed_rps: 0.30
+    final_position_tolerance_m: 0.015
+    final_lateral_tolerance_m: 0.05
+    max_lateral_error_m: 0.08
+    # Project the robot center onto the outward dock axis before reversing.
+    max_centerline_shift_m: 0.30
+    centerline_tolerance_m: 0.02
+    centerline_exit_tolerance_m: 0.03
+    # Use 0.20 m/s for straight approach, tapering near the 3 cm tolerance.
+    centerline_trim_speed_mps: 0.20
+    centerline_scan_timeout_s: 0.5
+    robot_radius_m: 0.22
+    centerline_clearance_m: 0.05
+    max_reverse_distance_m: 0.50
+    # Steering gains for correcting lateral error while reversing.
+    realign_lateral_gain: 2.5
+    reverse_lateral_gain: 1.5
+    # Keep reverse commands above the drivetrain's low-speed dead zone.
+    min_reverse_speed_mps: 0.045
+    max_linear_speed_mps: 0.20
+    max_angular_speed_rps: 0.30

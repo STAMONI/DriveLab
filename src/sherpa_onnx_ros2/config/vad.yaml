@@ -1,0 +1,11 @@
+sherpa_vad_node:
+  ros__parameters:
+    audio_topic: /audio/mic
+    speech_topic: /speech/vad/is_speech
+    segment_topic: /speech/vad/segment
+    service_name: /speech/vad/enable
+    threshold: 0.5
+    min_silence_duration: 0.25
+    min_speech_duration: 0.25
+    max_speech_duration: 15.0
+    buffer_size_in_seconds: 60.0

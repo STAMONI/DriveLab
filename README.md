@@ -193,3 +193,16 @@ python3 ~/VoxGuard/eval/test_exhibition_maneuvers.py
 1. **底座仓只读**：严禁修改、删除或重编译 `/home/nvidia/jetson_robot_ws` 内任何文件。
 2. **默认零速硬锁**：所有运动控制节点默认 `enable_control:=false`；任何实车运动测试前必须确认周围安全且全局急停（`HTTP 423`）已解除。
 3. **多机多 Agent 隔离**：以 Jetson Orin（`nvidia@192.168.50.2:~/VoxGuard`）为唯一代码真源；多窗口并行开发时严格按模块目录边界修改文件，避免未收口前并发执行 `git commit` / `git push`。
+
+---
+
+## ROS 2 工作区代码（`roscar` 分支）
+
+本分支在原有设计文档之外，附带了**当前在用的 ROS 2 工作区源码**（`fishbot_v2_slam_ros2`），
+用于前端/后端联调时查接口：
+
+- 入口说明见 [`README_WORKSPACE.md`](README_WORKSPACE.md)
+- 多车协同（位姿互发 / 代价地图避让 / 超车协商）的接口文档见
+  [`src/fishbot_multi/README.md`](src/fishbot_multi/README.md)
+- ROS 话题与消息定义：`src/fishbot_msgs/msg/`、`src/fishbot_nav2/params/fishbot_nav2.yaml`
+- `build/`、`install/`、`log/`、`.ros_logs/` 属于本机环境产物，不入库（见 `.gitignore`）

@@ -1,0 +1,73 @@
+# 多车位姿互发参数示例（两台车同一份配置，只有 robot_id 不同）。
+#
+# 用法一：用 launch 直接传参（推荐，节点名会自动带 robot_id）
+#   ros2 launch fishbot_multi multi_robot.launch.py robot_id:=robot1 peer_ids:=robot1,robot2
+#
+# 用法二：单独跑节点时用 --params-file 加载本文件（注意节点名要和这里对得上）
+#   ros2 run fishbot_multi pose_broadcaster --ros-args --params-file <本文件>
+#
+# 关键点：
+#   - 两台车 robot_id 不能相同；
+#   - peers_topic 必须一致（默认 /peers/poses），两端 ROS_DOMAIN_ID / RMW 必须一致；
+#   - 两车都用同一张静态地图做 AMCL，位姿才在同一个 map 系里，无需标定。
+
+/pose_broadcaster_robot1:
+  ros__parameters:
+    robot_id: robot1           # ← 第二台车改成 robot2
+    rate_hz: 10.0
+    self_pose_topic: /amcl_pose
+    peers_topic: /peers/poses
+    map_frame: map
+    stale_timeout: 0.5
+
+/peer_monitor_robot1:
+  ros__parameters:
+    robot_id: robot1
+    peers_topic: /peers/poses
+    viz_topic: /peers/poses_viz
+    per_peer_topic_prefix: /peers
+    expected_ids: 'robot1,robot2'
+    map_frame: map
+    stale_timeout: 0.5
+    publish_rate: 10.0
+    include_self: true
+
+# 把对车喂进 local_costmap 的障碍层（代价地图避让）。
+# 要配合 fishbot_nav2/params/fishbot_nav2.yaml 里 voxel_layer 的 peer_points 项。
+/peer_obstacle_cloud_robot1:
+  ros__parameters:
+    robot_id: robot1
+    peers_topic: /peers/poses
+    cloud_topic: /peers/obstacle_cloud
+    map_frame: map
+    peer_radius: 0.20       # 对车等效半径，宁大勿小；两车都改
+    point_spacing: 0.05     # 圆盘点间距，越小越密
+    point_z: 0.10           # 点的离地高度，落在 costmap 高度范围内即可
+    publish_rate: 5.0
+    stale_timeout: 0.5
+    include_self: false     # 别把自己标成障碍
+
+# 超车协商：后车发起 /peers/overtake 请求，前车减速让行（发 /speed_limit），
+# 让行超时后按 yield_ramp_s 缓慢加回全速。两车参数保持一样，只改 robot_id。
+/overtake_coordinator_robot1:
+  ros__parameters:
+    robot_id: robot1
+    self_pose_topic: /amcl_pose
+    peers_topic: /peers/poses
+    overtake_topic: /peers/overtake
+    speed_limit_topic: /speed_limit  # nav2 controller_server 的限速话题
+                                     # 两车同一个 DDS 域时必须改成 /<本车 robot_id>/speed_limit，
+                                     # 并把 fishbot_nav2.yaml 里的 controller_server.speed_limit_topic 改成同名
+    use_speed_limit: true            # 只想看协商流程、不动速度时设 false
+    map_frame: map
+    publish_rate: 10.0
+    stale_timeout: 1.0               # 对车协商状态多久算过期
+    detect_range_m: 1.5              # 前方多远的车算“挡在我前面”
+    detect_min_gap_m: 0.30           # 比这更近说明已经贴上了，不再发起请求
+    lane_half_width_m: 0.35          # 横向偏差在此范围内算同一条车道
+    request_hold_s: 3.0              # 请求超车等多久没被让行就放弃
+    overtake_timeout_s: 20.0         # 超车状态最长挂多久，防止卡死
+    yield_hold_s: 6.0                # 让行最长持续多久
+    yield_speed_scale: 0.35          # 让行时压到 35% 速度
+    yield_ramp_s: 3.0                # 让行结束后用 3s 慢慢加回全速
+    pass_clearance_m: 0.40           # 对方落后多少算已经超过去了

@@ -1,0 +1,28 @@
+ai_tts_node:
+  ros__parameters:
+    # ROS 话题配置
+    input_topic: "/speech/ai_tts/input"
+    output_topic: "/audio/spk"
+    asr_service_name: "/speech/asr/enable"
+    mute_asr_during_tts: true
+    
+    # 千问 TTS 模型配置
+    # 支持的音色: Cherry, Serena, Ethan, Chelsie
+    tts_voice: "Chelsie"
+    output_sample_rate: 16000
+    
+    # API Key (留空则从 DASHSCOPE_API_KEY 环境变量读取)
+    api_key: ""
+    
+    # 音频处理参数（参考 sherpa_tts_node 配置）
+    # 音量增益: 推荐 0.5-2.0
+    volume_gain: 1.0
+    
+    # 分块大小（毫秒），每次发送一个分块
+    chunk_ms: 64
+    
+    # 前置静音（毫秒）
+    pre_speech_silence_ms: 0
+    
+    # 后置静音（毫秒）
+    post_speech_silence_ms: 150
