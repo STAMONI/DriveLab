@@ -1,0 +1,39 @@
+# 回充即精确定位：车停在固定充电位时，用已知位姿覆盖 AMCL 定位，清掉累积漂移。
+#
+# 使用前必须确认三件事：
+#   1. dock_x/dock_y/dock_yaw_deg 是**回充车位中心**在 map 坐标系里的位姿；
+#      默认值由 CAD 车位 2 号（x=4.57, y=3.97）经 cad2map 换算得到，未实车验证。
+#   2. 车的 BatteryState.power_supply_status 在充电时是否为 1（CHARGING）。
+#   3. 地图是同一张 fishbot_map.pgm，且回充时车静止。
+charge_relocalizer:
+  ros__parameters:
+    # 自动触发：充电 + 静止超过 min_charge_seconds 就重定位
+    require_stationary: true
+    charge_status: 1
+    min_charge_seconds: 3.0
+    speed_epsilon: 0.02
+    cooldown_seconds: 30.0
+
+    # 回充位姿（map 坐标系，yaw 单位：度）
+    dock_x: 4.197
+    dock_y: 1.285
+    dock_yaw_deg: -90.0
+
+    # 发布 initialpose 时给的协方差
+    pose_std_xy: 0.05
+    pose_std_yaw: 0.05
+
+    # 判定"AMCL 已收敛到回充位"的容差与连续命中次数
+    verify_tolerance_xy: 0.12
+    verify_tolerance_yaw_deg: 10.0
+    stable_samples: 3
+    timeout: 15.0
+
+    # 收敛期间请求 no-motion 更新（会临时增加粒子数，不驱动轮子）
+    nomotion_interval: 1.0
+    nomotion_max_updates: 20
+
+    # 超时后是否触发全局重定位兜底（默认关闭：宁可报警也不要乱丢粒子）
+    fallback_global: false
+
+    map_frame: map

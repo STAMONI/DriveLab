@@ -5,6 +5,8 @@
 同时为每辆车单独发一份 /peers/<id>/pose 给需要单独订阅的程序用。
 """
 
+import re
+
 import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import PoseArray, PoseWithCovarianceStamped
@@ -111,8 +113,10 @@ class PeerMonitor(Node):
     # ------------------------------------------------------------------
     def _get_peer_pub(self, rid: str):
         if rid not in self._peer_pubs:
+            # 话题名只允许字母数字下划线，robot_id 里的 '-' 等要转成 '_'
+            safe_rid = re.sub(r'[^0-9A-Za-z_]', '_', rid)
             self._peer_pubs[rid] = self.create_publisher(
-                PoseWithCovarianceStamped, f'{self.per_peer_prefix}/{rid}/pose', 10)
+                PoseWithCovarianceStamped, f'{self.per_peer_prefix}/{safe_rid}/pose', 10)
         return self._peer_pubs[rid]
 
     def _log_summary(self, alive):

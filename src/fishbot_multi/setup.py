@@ -1,3 +1,5 @@
+import glob
+
 from setuptools import find_packages, setup
 
 package_name = 'fishbot_multi'
@@ -10,8 +12,9 @@ setup(
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
-        ('share/' + package_name + '/launch', ['launch/multi_robot.launch.py']),
-        ('share/' + package_name + '/config', ['config/multi_robot.yaml']),
+        ('share/' + package_name + '/launch', glob.glob('launch/*.launch.py')),
+        ('share/' + package_name + '/config', glob.glob('config/*.yaml')),
+        ('share/' + package_name + '/knowledge', glob.glob('knowledge/*.md')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -31,6 +34,9 @@ setup(
             'fake_peer = fishbot_multi.fake_peer:main',
             'peer_obstacle_cloud = fishbot_multi.peer_obstacle_cloud:main',
             'overtake_coordinator = fishbot_multi.overtake_coordinator:main',
+            'safety_guard = fishbot_multi.safety_guard:main',
+            'traffic_light_detector = fishbot_multi.traffic_light_detector:main',
+            'voice_agent = fishbot_multi.voice.agent_node:main',
         ],
     },
 )

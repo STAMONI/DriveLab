@@ -12,6 +12,7 @@
   <depend>tf2_ros</depend>
   <depend>geometry_msgs</depend>
   <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
   <exec_depend>std_srvs</exec_depend>
 
   <test_depend>ament_copyright</test_depend>

@@ -479,3 +479,59 @@ nav2 的 `controller_server` 只有一个参数 `speed_limit_topic`（默认相�
   更完善的做法是等对方 `overtaking` 状态消失再加速。
 - 多车（>2）时 `/peers/overtake` 的仲裁还是两两协商，三车同场需要加一层
   全局调度（名额/优先级），目前没做。
+
+## 10. 障碍物停车 / 红绿灯停车（已实现）
+
+两个节点，速度全走一个"阀"：
+
+```
+nav2 / 遥控 --/cmd_vel--> safety_guard --/cmd_vel_filtered--> base_driver
+camera --/image--> traffic_light_detector --/traffic_light--> safety_guard
+```
+
+**`safety_guard`**（`fishbot_multi/safety_guard.py`）
+
+| 参数 | 默认 | 含义 |
+|---|---|---|
+| `front_half_angle_deg` | 40 | 只看正前方 ±40° |
+| `block_distance` | 0.45 | 该距离内有障碍就停（米） |
+| `min_obstacle_points` | 3 | 至少 3 个点算真障碍，滤单点噪声 |
+| `obstacle_hold_sec` | 0.4 | 触发后保持停 0.4 s，防抖 |
+| `cmd_timeout` | 0.5 | 上游超 0.5 s 没发速度就发零 |
+| `stop_on_red` | true | 红灯是否强制停 |
+
+停机时向 `cmd_out_topic` 发零速；同时把原因发到 `/safety_state`
+（`CLEAR` / `STOP_OBSTACLE` / `STOP_RED_LIGHT`）。
+
+**`traffic_light_detector`**（`fishbot_multi/traffic_light_detector.py`）
+
+- 订阅相机 `/image`（480×320 bgr8，12.4 Hz），HSV 找最大红/绿色块；
+- 红跨 0°，用 `[0,10] ∪ [170,180]`，绿用 `[40,85]`；
+- 面积 ≥ `min_area_px`（默认 250 px）才算看见，连续 `stable_frames`（默认 4）帧
+  一致才切换，输出 `RED` / `GREEN` / `UNKNOWN` 到 `/traffic_light`。
+
+**启动**
+
+```bash
+# 车端：让 base_driver 的颜色话题换成过滤后的
+ros2 launch fishbot_driver base_laser.launch.py cmd_vel_topic:=/cmd_vel_filtered
+# 本机（camera:=true 会同时拉相机，占 UDP 8887）
+ros2 launch fishbot_multi safety.launch.py camera:=true device_ip:=192.168.4.1
+ros2 topic echo /safety_state
+ros2 topic echo /traffic_light
+```
+
+**已用合成数据验证过**（2026-12-17）
+
+- 前方 5 个点 0.30 m：`/safety_state` → `STOP_OBSTACLE`，`/cmd_vel_filtered`
+  输出 0；清除后恢复透传 0.2 m/s；
+- 合成 40 px 红/绿圆图：`UNKNOWN→RED`、`RED→GREEN`、`GREEN→UNKNOWN`
+  各在 ~0.5 s 内切换。
+
+**现场注意**
+
+- 灯要够大、够亮：40 px 直径（480×320 下）大约就是 250 px²；太远会漏检，
+  可把 `min_area_px` 调小，或把灯挪近；
+- 相机曝光过强会把红看成白，HSV 的 V 下限（90）可再调；
+- 车端 `base_driver` 必须用 `cmd_vel_topic:=/cmd_vel_filtered` 启动，否则安全
+  闸形同虚设；不改的话车只认 `/cmd_vel`。

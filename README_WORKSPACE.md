@@ -53,6 +53,9 @@ src/
 
 实现见 `src/fishbot_bringup/fishbot_bringup/tf_pub.py`。
 
+另有 `charge_relocalizer`：车回充时（充电 + 静止）用固定的回充位姿覆盖 AMCL，
+把这一趟里程累积的定位漂移清零。说明见 [回充重定位说明](docs/回充重定位说明.md)。
+
 ### `fishbot_slam`
 
 - Python 包
@@ -87,6 +90,43 @@ src/
 
 组网（STA 接同一路由器）、DDS 自检、启动与验证步骤见
 `src/fishbot_multi/README.md`。
+
+#### 车道中心线标定（`config/lanes.yaml`）
+
+`lanes.yaml` 就是「车道标定」：一圈闭环中心线（`frame_id: map`）+ 单侧车道宽
+`lane_width`，`lane_points()` 再按左/右法向偏移出双向车道。
+
+现在已经有一份**从 CAD 车道图生成**的初版：
+
+- 文件：`src/fishbot_multi/config/lanes.yaml`（65 个点，逆时针）
+- 来源：`cad map/routes/lane_route.json`（`make_lane_route.py` 用 CAD 车道图 +
+  挡板实测位姿 `cx,cy=(3.553,-0.771)`、`rot=12.40°` 算到 map 系）
+- 尺寸：`lane_width: 0.40`（单侧净宽 0.80 m，见 `cad map/README.md` §757）
+- 校验：`outer` 一圈 17.20 m、`inner` 一圈 14.74 m（外侧比内侧长，方向正确）
+- **状态：未经实车验证**——CAD 是理想图，真场地有摆放误差
+
+标定分两步：
+
+1. **不用动车（已做）**：从 CAD/地图量中心线 → 生成 `lanes.yaml`。
+2. **要动车（待做）**：低速沿 `outer` 跑一圈，看是否居中、是否压线。偏了就改
+   `points` 里对应的坐标（直道两端各一个点即可，弯道多给几个）。也可以现场用
+   `/scan` 和地图比对后反推修正量。
+
+跑之前先确认：
+
+```bash
+# 检查车道文件能否加载、两侧各多长
+python3 - <<'PY'
+from fishbot_multi.lane_route import load_route, lane_path_points
+r = load_route('src/fishbot_multi/config/lanes.yaml')
+for lane in ('outer', 'inner'):
+    print(lane, len(lane_path_points(r, lane=lane, direction='ccw')), '点')
+PY
+```
+
+> 有一点要记住：`points` 必须**逆时针**。CAD 导出的原始点序是顺时针（有向面积
+> −8.607 m²），直接喂进去会让 `outer`/`inner` 左右反过来（实测 outer 反而更短）。
+> 生成文件时已反转，`lane_route.py` 不做方向归一化。
 
 ## 依赖
 
@@ -358,6 +398,70 @@ transient_local QoS 发布到 `/map`，然后保持一段时间，供车上 Stat
 
 当前版本已恢复与已验证版本一致的激光数组处理，并让 `tf_pub` 只发布激光静态
 外参；轮速话题、机器人配置同步和协议补零等最新底盘功能保持不变。
+
+## 语音 / 自然语言指挥（可接豆包等大模型）
+
+多车同场时，人可以直接说话指挥本车，也能用一句话发起超车协商。
+`fishbot_multi` 里带了一个完整闭环：**说话 → 大模型出意图 JSON → 校验 → 执行 → 上报**。
+
+### 组成
+
+| 节点 | 作用 |
+|---|---|
+| `voice_agent` | 总控：收 `/voice_command`，调大模型，校验意图，串行执行，回 `/agent_reply`，状态发 `/agent_status` |
+| `safety_guard` | 串在 `/cmd_vel` 上：前方有障碍就停、红灯停、黄灯等绿，拦下来的次数报给 agent |
+| `traffic_light_detector` | 用 `/image_raw` 检测红/黄/绿 |
+| `overtake_coordinator` | 多车超车状态机，收 `/overtake_command`（`request[:目标车id]` / `cancel`） |
+
+### 话题
+
+| 话题 | 类型 | 方向 |
+|---|---|---|
+| `/voice_command` | `std_msgs/String` | 输入：一句话 |
+| `/agent_reply` | `std_msgs/String` | 输出：一句话回复（接 TTS 直接念） |
+| `/agent_status` | `std_msgs/String` | 输出：`THINKING / INTENT / RUNNING / DONE / FAILED / CANCELLED` 进度 |
+| `/scene_view` | `sensor_msgs/CompressedImage` | 输出：JPEG 画面，给多模态大模型/小程序看 |
+| `/overtake_command` | `std_msgs/String` | 输入：`request` 或 `cancel` |
+
+### 启动（先用 mock 验证通路，不花钱、不动车）
+
+```bash
+# 终端 1：导航（安全闸挂在 /cmd_vel 上）
+ros2 launch fishbot_nav2 fishbot_navigation.launch.py
+
+# 终端 2：感知 + 安全闸 + 语音
+ros2 launch fishbot_multi safety.launch.py
+ros2 launch fishbot_multi voice_agent.launch.py provider:=mock
+
+# 终端 3：说话
+ros2 topic pub --once /voice_command std_msgs/msg/String "{data: '用外道逆时针跑两圈'}"
+ros2 topic echo /agent_reply
+```
+
+### 接豆包（火山方舟 / 任意 OpenAI 兼容接口）
+
+```bash
+export OPENAI_API_KEY=你的key
+export DOUBAO_BASE_URL=https://ark.cn-beijing.volces.com/api/v3
+export DOUBAO_MODEL=doubao-pro-32k   # 换成你开通的模型/推理接入点 ID
+
+ros2 launch fishbot_multi voice_agent.launch.py \
+  provider:=doubao base_url:=$DOUBAO_BASE_URL model:=$DOUBAO_MODEL
+```
+
+`voice_agent` 会自动把动作表、场地规则、`knowledge/` 里的资料拼成系统提示词发给模型，
+模型回一个 JSON 意图，校验不过会重试一次，再不行就回"没听懂"。
+支持的动作用 `python3 -m fishbot_multi.voice.schema` 打印，加新动作只改 `schema.py` 的 `SPECS`
+和 `executor.py` 的一个 `_do_xxx`。
+
+### 安全边界（写死在代码里）
+
+- 速度上限 0.35 m/s、距离上限 20 m，参数超界直接拒；
+- 一句话里涉及"撞/挤/贴着"一律拒绝；
+- 所有运动最终都走 `/cmd_vel → safety_guard`，障碍/红灯在那一层兜底；
+- 没起 nav2 时 `drive_lane`/`u_turn`/`navigate` 会明确回"没做成：nav2 动作服务器没起来"，不会瞎走。
+
+详细接入说明见 [docs/豆包接入说明.md](docs/豆包接入说明.md)。
 
 ## 推荐使用顺序
 

@@ -24,6 +24,7 @@ import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import PoseWithCovarianceStamped
 from nav2_msgs.msg import SpeedLimit
+from std_msgs.msg import String
 
 from fishbot_msgs.msg import PeerOvertake, PeerPoseArray
 
@@ -60,6 +61,7 @@ class OvertakeCoordinator(Node):
         self.declare_parameter('self_pose_topic', '/amcl_pose')
         self.declare_parameter('peers_topic', '/peers/poses')
         self.declare_parameter('overtake_topic', '/peers/overtake')
+        self.declare_parameter('command_topic', '/overtake_command')
         self.declare_parameter('speed_limit_topic', '/speed_limit')
         self.declare_parameter('use_speed_limit', True)
         self.declare_parameter('map_frame', 'map')
@@ -87,6 +89,7 @@ class OvertakeCoordinator(Node):
         self.self_pose_topic = str(self.get_parameter('self_pose_topic').value)
         self.peers_topic = str(self.get_parameter('peers_topic').value)
         self.overtake_topic = str(self.get_parameter('overtake_topic').value)
+        self.command_topic = str(self.get_parameter('command_topic').value)
         self.speed_limit_topic = str(self.get_parameter('speed_limit_topic').value)
         self.use_speed_limit = bool(self.get_parameter('use_speed_limit').value)
         self.map_frame = str(self.get_parameter('map_frame').value)
@@ -139,6 +142,8 @@ class OvertakeCoordinator(Node):
             PeerOvertake, self.overtake_topic, self._on_peer_overtake, peer_qos(10))
         self._pub_overtake = self.create_publisher(
             PeerOvertake, self.overtake_topic, peer_qos(10))
+        self.create_subscription(
+            String, self.command_topic, self._on_command, 10)
         self._pub_limit = self.create_publisher(SpeedLimit, self.speed_limit_topic, 10)
         self._timer = self.create_timer(1.0 / self.publish_rate, self._tick)
 
@@ -153,6 +158,32 @@ class OvertakeCoordinator(Node):
     # ------------------------------------------------------------------
     # 回调
     # ------------------------------------------------------------------
+    def _on_command(self, msg: String):
+        """语音/上层下发的触发命令：request 立即发起超车，cancel 取消。"""
+        raw = (msg.data or '').strip()
+        if not raw:
+            return
+        word, _, target = raw.partition(':')
+        word = word.strip().lower()
+        target = target.strip()
+        now = time.monotonic()
+        if word in ('request', 'go', 'overtake', '超车'):
+            if self._state != IDLE:
+                self.get_logger().warn(f'已在 {_STATE_TEXT.get(self._state)}，忽略新的超车请求')
+                return
+            if target:
+                rel = self._relative(target)
+                front = (target, rel[0] if rel is not None else 0.0)
+            else:
+                front = self._front_peer(now)
+            if front is None:
+                self.get_logger().warn('收到超车命令，但前方同车道没有车，不发起')
+                return
+            self._start_request(now, front)
+        elif word in ('cancel', 'stop', '取消'):
+            if self._state != IDLE:
+                self._reset(IDLE, '收到取消超车命令')
+
     def _on_self_pose(self, msg: PoseWithCovarianceStamped):
         p = msg.pose.pose.position
         self._self = (p.x, p.y, _yaw_of(msg.pose.pose.orientation), time.monotonic())
