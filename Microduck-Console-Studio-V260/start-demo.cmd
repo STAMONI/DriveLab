@@ -1,7 +1,7 @@
 @echo off
 rem Show page launcher: opens /showcase.html directly.
-rem   start-demo.cmd                    connect later from the page? no - use the address below
-rem   start-demo.cmd radxa@192.168.1.50 connect to this duck and open the show page
+rem   start-demo.cmd                open the show page; connect later from the top-right "技术中控" link
+rem   start-demo.cmd radxa@<duck-ip>  connect to that duck first, then open the show page
 echo [Microduck showcase] https://github.com/kissqy/Microduck-kissqy
 setlocal
 set "MICRODUCK_CONSOLE_ROOT=%~dp0"
