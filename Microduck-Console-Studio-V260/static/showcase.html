@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark"><title>Microduck · 现场演示</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23c1f577'/%3E%3Cpath d='M9 23h9V11h12v11h-7v9H9z' fill='%23131a17'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/showcase.css">
+  <script type="module" src="/showcase.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12"/><path d="M9 23h9V11h12v11h-7v9H9z"/></svg>
+      <div><b>MICRODUCK</b><span>会走路的小鸭 · 现场演示</span></div>
+    </div>
+    <div class="top-right">
+      <span id="clock" class="clock">--:--</span>
+      <span id="ready" class="chip neutral">正在连接</span>
+      <a class="ghost-link" href="/index.html" title="技术中控：连接、标定、固件与日志">技术中控</a>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card stage">
+      <div class="card-head"><h2>实时姿态</h2><span id="pose" class="muted">等待数据</span></div>
+      <div id="duck" class="duck"><div class="duck-empty" id="duck-empty">3D 模型加载中…</div></div>
+      <div class="stage-foot">
+        <span class="dot" id="dot"></span><span id="stage-note">拖动可旋转 · 滚轮缩放</span>
+        <div class="views" role="group" aria-label="视角">
+          <button type="button" data-view="front">正面</button>
+          <button type="button" data-view="side">侧面</button>
+          <button type="button" data-view="top">俯视</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card demos">
+      <div class="card-head"><h2>演示流程</h2><span id="demo-progress" class="muted">待机</span></div>
+      <div id="demo-grid" class="demo-grid"></div>
+      <button type="button" id="demo-stop" class="stop" hidden>停止演示</button>
+      <p class="note" id="demo-note">鸭子回到 HOME 并进入保持后，点任意流程即可。</p>
+    </section>
+
+    <section class="card actions">
+      <div class="card-head"><h2>单个动作</h2><button type="button" id="action-refresh" class="link">刷新清单</button></div>
+      <div id="action-groups" class="action-groups"><p class="note">连接后自动读取机器人当前安装的动作。</p></div>
+    </section>
+
+    <section class="card pad">
+      <div class="card-head"><h2>遥控</h2><span class="muted">按住移动 · 松手就停</span></div>
+      <div class="pad-grid" role="group" aria-label="遥控">
+        <button type="button" class="pad-btn up" data-move="forward">▲<small>前进</small></button>
+        <button type="button" class="pad-btn left" data-move="left">◀<small>左移</small></button>
+        <button type="button" class="pad-btn mid" data-move="stop">■<small>停</small></button>
+        <button type="button" class="pad-btn right" data-move="right">▶<small>右移</small></button>
+        <button type="button" class="pad-btn down" data-move="back">▼<small>后退</small></button>
+        <button type="button" class="pad-btn turn turn-left" data-move="turn_left">↺<small>左转</small></button>
+        <button type="button" class="pad-btn turn turn-right" data-move="turn_right">↻<small>右转</small></button>
+      </div>
+      <div class="pad-life">
+        <button type="button" id="home" class="life">回 HOME</button>
+        <button type="button" id="hold" class="life">进入保持</button>
+      </div>
+    </section>
+
+    <section class="card vehicles">
+      <div class="card-head"><h2>车辆</h2><span id="vehicles-source" class="badge">未接入</span></div>
+      <div id="vehicle-grid" class="vehicle-grid"></div>
+      <p class="note" id="vehicles-note">在 static/vehicles.json 填入数据即可显示；示例值仅用于界面预览。</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span id="status-line">等待中控连接…</span>
+    <span class="muted">Microduck · HD1910 · 本地中控 · 仅回环访问</span>
+  </footer>
+  <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+</div>
+</body>
+</html>

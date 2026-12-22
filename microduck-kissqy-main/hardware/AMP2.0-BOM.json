@@ -1,0 +1,804 @@
+{
+  "revision": "AMP2.0 / HP1.25",
+  "date": "2026-11-13",
+  "coexists_with": "EH2.5 projects dated 2026-10-07",
+  "projects": [
+    {
+      "board": "HAT",
+      "file": "ProPrj_HAT_REVA_SCH_2026-10-15.epro2",
+      "bytes": 836584,
+      "sha256": "9c2870a28b29845ef6e559369cf3ea3c27e3fccd12b63745ed661af77fff32b0",
+      "schematic_components": 86,
+      "pcb_components": 86,
+      "parts": [
+        {
+          "ref": "C1",
+          "name": "1uF / left AC coupling",
+          "mpn": "CC0603KRX5R9BB105",
+          "supplier_part": "C128624",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C2",
+          "name": "1uF / right AC coupling",
+          "mpn": "CC0603KRX5R9BB105",
+          "supplier_part": "C128624",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C3",
+          "name": "1uF / VREF",
+          "mpn": "CC0603KRX5R9BB105",
+          "supplier_part": "C128624",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C4",
+          "name": "1uF",
+          "mpn": "CC0603KRX5R9BB105",
+          "supplier_part": "C128624",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C5",
+          "name": "10uF",
+          "mpn": "C1608X5R1A106KT000E",
+          "supplier_part": "C76608",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C6",
+          "name": "1uF",
+          "mpn": "CC0603KRX5R9BB105",
+          "supplier_part": "C128624",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C7",
+          "name": "10uF",
+          "mpn": "C1608X5R1A106KT000E",
+          "supplier_part": "C76608",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C8",
+          "name": null,
+          "mpn": "",
+          "supplier_part": "",
+          "footprint": ""
+        },
+        {
+          "ref": "C9",
+          "name": null,
+          "mpn": "",
+          "supplier_part": "",
+          "footprint": ""
+        },
+        {
+          "ref": "C10",
+          "name": "1uF / onboard MIC coupling",
+          "mpn": "CC0603KRX5R9BB105",
+          "supplier_part": "C128624",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C11",
+          "name": "100nF / onboard MIC",
+          "mpn": "CC0603KRX7R9BB104",
+          "supplier_part": "C14663",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C12",
+          "name": "10uF / 1V8",
+          "mpn": "C1608X5R1A106KT000E",
+          "supplier_part": "C76608",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C13",
+          "name": "10uF / 3V3",
+          "mpn": "C1608X5R1A106KT000E",
+          "supplier_part": "C76608",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C14",
+          "name": "100nF / oscillator",
+          "mpn": "CC0603KRX7R9BB104",
+          "supplier_part": "C14663",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C15",
+          "name": null,
+          "mpn": "",
+          "supplier_part": "",
+          "footprint": ""
+        },
+        {
+          "ref": "C16",
+          "name": "100nF / U5",
+          "mpn": "CC0603KRX7R9BB104",
+          "supplier_part": "C14663",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C17",
+          "name": "100nF / U6",
+          "mpn": "CC0603KRX7R9BB104",
+          "supplier_part": "C14663",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C18",
+          "name": "100nF / U7",
+          "mpn": "CC0603KRX7R9BB104",
+          "supplier_part": "C14663",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C20",
+          "name": "100nF 50V / bootstrap",
+          "mpn": "CC0603KRX7R9BB104",
+          "supplier_part": "C14663",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C21",
+          "name": "22uF 10V X5R",
+          "mpn": "GRM188R61A226ME15D",
+          "supplier_part": "C84419",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C22",
+          "name": "22uF 10V X5R",
+          "mpn": "GRM188R61A226ME15D",
+          "supplier_part": "C84419",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C26",
+          "name": "100nF / 1V8",
+          "mpn": "CC0603KRX7R9BB104",
+          "supplier_part": "C14663",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C27",
+          "name": "1uF",
+          "mpn": "CC0603KRX5R9BB105",
+          "supplier_part": "C128624",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C28",
+          "name": "100nF",
+          "mpn": "CC0603KRX7R9BB104",
+          "supplier_part": "C14663",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C29",
+          "name": "1uF",
+          "mpn": "CC0603KRX5R9BB105",
+          "supplier_part": "C128624",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C30",
+          "name": "100nF",
+          "mpn": "CC0603KRX7R9BB104",
+          "supplier_part": "C14663",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C31",
+          "name": "1uF",
+          "mpn": "CC0603KRX5R9BB105",
+          "supplier_part": "C128624",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C32",
+          "name": "100nF",
+          "mpn": "CC0603KRX7R9BB104",
+          "supplier_part": "C14663",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C33",
+          "name": "1uF",
+          "mpn": "CC0603KRX5R9BB105",
+          "supplier_part": "C128624",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C34",
+          "name": "10nF",
+          "mpn": "CC0603KRX7R9BB103",
+          "supplier_part": "C100042",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C35",
+          "name": "1uF",
+          "mpn": "CC0603KRX5R9BB105",
+          "supplier_part": "C128624",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C36",
+          "name": "100nF",
+          "mpn": "CC0603KRX7R9BB104",
+          "supplier_part": "C14663",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C37",
+          "name": "10uF / 3V3",
+          "mpn": "C1608X5R1A106KT000E",
+          "supplier_part": "C76608",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C38",
+          "name": "100nF / codec reset",
+          "mpn": "CC0603KRX7R9BB104",
+          "supplier_part": "C14663",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C39",
+          "name": "100nF 50V",
+          "mpn": "CC0603KRX7R9BB104",
+          "supplier_part": "C14663",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C40",
+          "name": "1uF / MIC R coupling",
+          "mpn": "CC0603KRX5R9BB105",
+          "supplier_part": "C128624",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C41",
+          "name": "1uF / MIC L coupling",
+          "mpn": "CC0603KRX5R9BB105",
+          "supplier_part": "C128624",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C42",
+          "name": "1uF / MIC supply",
+          "mpn": "CC0603KRX5R9BB105",
+          "supplier_part": "C128624",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C43",
+          "name": "1uF / MIC supply",
+          "mpn": "CC0603KRX5R9BB105",
+          "supplier_part": "C128624",
+          "footprint": "0603"
+        },
+        {
+          "ref": "D1",
+          "name": "BAT54SW / diode 1 used",
+          "mpn": "BAT54SW,115",
+          "supplier_part": "C78606",
+          "footprint": "SOT-323"
+        },
+        {
+          "ref": "D4",
+          "name": "5V1 / bus clamp",
+          "mpn": "BZT52C5V1S-7-F",
+          "supplier_part": "C151348",
+          "footprint": "SOD-323"
+        },
+        {
+          "ref": "D5",
+          "name": "GREEN / RX activity",
+          "mpn": "LTST-C190KGKT",
+          "supplier_part": "C125094",
+          "footprint": "0603"
+        },
+        {
+          "ref": "FB1",
+          "name": "600R@100MHz 1.3A",
+          "mpn": "BLM18KG601SN1D",
+          "supplier_part": "C85833",
+          "footprint": "0603"
+        },
+        {
+          "ref": "FB2",
+          "name": "120R@100MHz 2A",
+          "mpn": "PE-0603PFB121ST",
+          "supplier_part": "C2661472",
+          "footprint": "0603"
+        },
+        {
+          "ref": "FB3",
+          "name": "120R@100MHz 2A",
+          "mpn": "PE-0603PFB121ST",
+          "supplier_part": "C2661472",
+          "footprint": "0603"
+        },
+        {
+          "ref": "J1",
+          "name": "SPK R / A1251 1.25mm 2P",
+          "mpn": "A1251WV-2P",
+          "supplier_part": "C225090",
+          "footprint": "插件,P=1.25mm"
+        },
+        {
+          "ref": "J2",
+          "name": "MIC L / A1251 1.25mm 2P",
+          "mpn": "A1251WV-2P",
+          "supplier_part": "C225090",
+          "footprint": "插件,P=1.25mm"
+        },
+        {
+          "ref": "J4",
+          "name": "FH-00339 stock pins / Zero pair-map / bottom",
+          "mpn": "FH-00339",
+          "supplier_part": "C2685112",
+          "footprint": "SMD,P=2.54mm"
+        },
+        {
+          "ref": "J5",
+          "name": "ToF / Qwiic / pad 0 GND",
+          "mpn": "BM04B-SRSS-TB(LF)(SN)",
+          "supplier_part": "C160390",
+          "footprint": "SMD,P=1mm"
+        },
+        {
+          "ref": "J9",
+          "name": "MIC R / A1251 1.25mm 2P",
+          "mpn": "A1251WV-2P",
+          "supplier_part": "C225090",
+          "footprint": "插件,P=1.25mm"
+        },
+        {
+          "ref": "J13",
+          "name": "DXL / A2007 2.0mm 3P",
+          "mpn": "A2007WV-3P",
+          "supplier_part": "C225336",
+          "footprint": "插件,P=2mm"
+        },
+        {
+          "ref": "J14",
+          "name": "DXL / A2007 2.0mm 3P",
+          "mpn": "A2007WV-3P",
+          "supplier_part": "C225336",
+          "footprint": "插件,P=2mm"
+        },
+        {
+          "ref": "L4",
+          "name": "6.8uH / 3A / Isat 4.3A",
+          "mpn": "SWPA6045S6R8MT",
+          "supplier_part": "C57254",
+          "footprint": "SMD,6x6mm"
+        },
+        {
+          "ref": "MK1",
+          "name": "Onboard analog MEMS MIC",
+          "mpn": "LMA2718T421-OA5-2",
+          "supplier_part": "C7587901",
+          "footprint": "SMD-4P,2.8x1.9mm"
+        },
+        {
+          "ref": "Q1",
+          "name": "MMBT3906 / direction",
+          "mpn": "MMBT3906",
+          "supplier_part": "C727128",
+          "footprint": "SOT-23"
+        },
+        {
+          "ref": "Q2",
+          "name": "SI2312 / ideal diode MOS",
+          "mpn": "SI2312CDS-T1-GE3",
+          "supplier_part": "C142518",
+          "footprint": "SOT-23"
+        },
+        {
+          "ref": "R1",
+          "name": "10k / INL",
+          "mpn": "RC0603FR-0710KL",
+          "supplier_part": "C98220",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R2",
+          "name": "10k / INR",
+          "mpn": "RC0603FR-0710KL",
+          "supplier_part": "C98220",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R3",
+          "name": "0R / SHDN high",
+          "mpn": "0603WAF0000T5E",
+          "supplier_part": "C21189",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R4",
+          "name": "0R / MUTE high",
+          "mpn": "0603WAF0000T5E",
+          "supplier_part": "C21189",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R5",
+          "name": "0R / MODE high",
+          "mpn": "0603WAF0000T5E",
+          "supplier_part": "C21189",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R6",
+          "name": "10k / codec reset",
+          "mpn": "RC0603FR-0710KL",
+          "supplier_part": "C98220",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R7",
+          "name": "0R / MIC2L to GND",
+          "mpn": "0603WAF0000T5E",
+          "supplier_part": "C21189",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R8",
+          "name": "100R",
+          "mpn": "0603WAF1000T5E",
+          "supplier_part": "C22775",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R12",
+          "name": "10k / SDA pull-up",
+          "mpn": "RC0603FR-0710KL",
+          "supplier_part": "C98220",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R13",
+          "name": "10k / SCL pull-up",
+          "mpn": "RC0603FR-0710KL",
+          "supplier_part": "C98220",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R22",
+          "name": "10k / MIC L bias",
+          "mpn": "RC0603FR-0710KL",
+          "supplier_part": "C98220",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R23",
+          "name": "10k / MIC R bias",
+          "mpn": "RC0603FR-0710KL",
+          "supplier_part": "C98220",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R26",
+          "name": "10k / UART TX pull-up",
+          "mpn": "RC0603FR-0710KL",
+          "supplier_part": "C98220",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R27",
+          "name": "10k / direction base",
+          "mpn": "RC0603FR-0710KL",
+          "supplier_part": "C98220",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R28",
+          "name": "20k / direction pull-down",
+          "mpn": "0603WAF2002T5E",
+          "supplier_part": "C4184",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R29",
+          "name": "10k / RX gate enable",
+          "mpn": "RC0603FR-0710KL",
+          "supplier_part": "C98220",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R31",
+          "name": "10k / RX pull-up",
+          "mpn": "RC0603FR-0710KL",
+          "supplier_part": "C98220",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R32",
+          "name": "10k / data pull-up",
+          "mpn": "RC0603FR-0710KL",
+          "supplier_part": "C98220",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R33",
+          "name": "0Ω",
+          "mpn": "0603WAF0000T5E",
+          "supplier_part": "C21189",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R34",
+          "name": "1k / LED current",
+          "mpn": "0603WAF1001T5E",
+          "supplier_part": "C21190",
+          "footprint": "0603"
+        },
+        {
+          "ref": "TH1",
+          "name": "100R PTC",
+          "mpn": "PRG18BB101MB1RB",
+          "supplier_part": "C913703",
+          "footprint": "0603"
+        },
+        {
+          "ref": "U1",
+          "name": "PAM8406D",
+          "mpn": "PAM8406DR",
+          "supplier_part": "C86270",
+          "footprint": "SOIC-16"
+        },
+        {
+          "ref": "U2",
+          "name": "TLV320AIC3104IRHBR",
+          "mpn": "TLV320AIC3104IRHBR",
+          "supplier_part": "C181753",
+          "footprint": "HVQFN-32-EP(5x5)"
+        },
+        {
+          "ref": "U3",
+          "name": "XC6206P182 / 1V8",
+          "mpn": "XC6206P182MR",
+          "supplier_part": "C347373",
+          "footprint": "SOT-23"
+        },
+        {
+          "ref": "U5",
+          "name": "74LVC1G08 / RX gate",
+          "mpn": "SN74LVC1G08DBVR",
+          "supplier_part": "C7666",
+          "footprint": "SOT-23-5"
+        },
+        {
+          "ref": "U6",
+          "name": "SN74LVC1G125 / RX",
+          "mpn": "SN74LVC1G125DBVR-TP",
+          "supplier_part": "C3040625",
+          "footprint": "SOT-23-5"
+        },
+        {
+          "ref": "U7",
+          "name": "SN74LVC1G126 / TX",
+          "mpn": "SN74LVC1G126DBVR",
+          "supplier_part": "C7834",
+          "footprint": "SOT-23-5"
+        },
+        {
+          "ref": "U9",
+          "name": "AP63205 / 5V buck",
+          "mpn": "AP63205WU-7",
+          "supplier_part": "C2071056",
+          "footprint": "TSOT-23-6"
+        },
+        {
+          "ref": "U10",
+          "name": "LM5050-1",
+          "mpn": "LM5050MKX-1/NOPB",
+          "supplier_part": "C473393",
+          "footprint": "TSOT-23-6"
+        },
+        {
+          "ref": "Y1",
+          "name": "12MHz",
+          "mpn": "OT3EL89CJI-111YLC-12M",
+          "supplier_part": "C7425459",
+          "footprint": "SMD2520-4P"
+        }
+      ]
+    },
+    {
+      "board": "IMU",
+      "file": "ProPrj_imu_to_dxl_RevA_V1_2026-11-13.epro2",
+      "bytes": 391212,
+      "sha256": "2024c4c2bcd520ca46b1dfdc812824aebb9299c790afa824aaf16ff591ce45ab",
+      "schematic_components": 25,
+      "pcb_components": 25,
+      "parts": [
+        {
+          "ref": "C1",
+          "name": "4.7uF 25V",
+          "mpn": "CL21A475KAQNNNE",
+          "supplier_part": "C1779",
+          "footprint": "0805"
+        },
+        {
+          "ref": "C2",
+          "name": "100nF 50V",
+          "mpn": "CL10B104JB8NNNC",
+          "supplier_part": "C24452",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C3",
+          "name": "4.7uF 25V",
+          "mpn": "CL21A475KAQNNNE",
+          "supplier_part": "C1779",
+          "footprint": "0805"
+        },
+        {
+          "ref": "C4",
+          "name": "100nF 50V",
+          "mpn": "CL10B104JB8NNNC",
+          "supplier_part": "C24452",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C5",
+          "name": "100nF / MCU",
+          "mpn": "CL10B104JB8NNNC",
+          "supplier_part": "C24452",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C6",
+          "name": "1uF / MCU",
+          "mpn": "CL10A105KB8NNNC",
+          "supplier_part": "C15849",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C7",
+          "name": "100nF / VDD_IO",
+          "mpn": "CL10B104JB8NNNC",
+          "supplier_part": "C24452",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C8",
+          "name": "100nF / VDD",
+          "mpn": "CL10B104JB8NNNC",
+          "supplier_part": "C24452",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C9",
+          "name": "1uF / IMU local",
+          "mpn": "CL10A105KB8NNNC",
+          "supplier_part": "C15849",
+          "footprint": "0603"
+        },
+        {
+          "ref": "C10",
+          "name": "100nF / buffer",
+          "mpn": "CL10B104JB8NNNC",
+          "supplier_part": "C24452",
+          "footprint": "0603"
+        },
+        {
+          "ref": "D1",
+          "name": "PESD5V0S1BA / 5V bidirectional",
+          "mpn": "PESD5V0S1BA",
+          "supplier_part": "C330094",
+          "footprint": "SOD-323"
+        },
+        {
+          "ref": "D2",
+          "name": "DEBUG LED",
+          "mpn": "19-217/GHC-YR1S2/3T",
+          "supplier_part": "C72043",
+          "footprint": "0603"
+        },
+        {
+          "ref": "J1",
+          "name": "DXL BUS / CJT A2007WV-3P / AMP 2.0",
+          "mpn": "A2007WV-3P",
+          "supplier_part": "C225336",
+          "footprint": ""
+        },
+        {
+          "ref": "J2",
+          "name": "SWD 1x5",
+          "mpn": "PZ254V-11-05P",
+          "supplier_part": "C492404",
+          "footprint": "插件,P=2.54mm"
+        },
+        {
+          "ref": "R1",
+          "name": "0R / DXL_VDD link",
+          "mpn": "0603WAF0000T5E",
+          "supplier_part": "C21189",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R2",
+          "name": "10k / NRST pull-up",
+          "mpn": "RC0603FR-0710KL",
+          "supplier_part": "C98220",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R3",
+          "name": "100k / BOOT0 pull-down",
+          "mpn": "RC0603FR-07100KL",
+          "supplier_part": "C14675",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R4",
+          "name": "10k / IMU CS pull-up",
+          "mpn": "RC0603FR-0710KL",
+          "supplier_part": "C98220",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R5",
+          "name": "10k / TX disable pull-up",
+          "mpn": "RC0603FR-0710KL",
+          "supplier_part": "C98220",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R6",
+          "name": "33R / DXL TX series",
+          "mpn": "0603WAF330JT5E",
+          "supplier_part": "C23140",
+          "footprint": "0603"
+        },
+        {
+          "ref": "R7",
+          "name": "1k / debug LED",
+          "mpn": "0603WAF1001T5E",
+          "supplier_part": "C21190",
+          "footprint": "0603"
+        },
+        {
+          "ref": "U1",
+          "name": "STM32G031F8P6",
+          "mpn": "STM32G031F8P6",
+          "supplier_part": "C529334",
+          "footprint": "TSSOP-20"
+        },
+        {
+          "ref": "U2",
+          "name": "LSM6DSV16XTR",
+          "mpn": "LSM6DSV16XTR",
+          "supplier_part": "C5267406",
+          "footprint": "LGA-14(2.5x3)"
+        },
+        {
+          "ref": "U3",
+          "name": "TLV70433DBVR",
+          "mpn": "TLV70433DBVR",
+          "supplier_part": "C94917",
+          "footprint": "SOT-23-5"
+        },
+        {
+          "ref": "U4",
+          "name": "SN74LVC2G125DCUR",
+          "mpn": "SN74LVC2G125DCUR",
+          "supplier_part": "C21404",
+          "footprint": "VSSOP-8"
+        }
+      ]
+    }
+  ]
+}
