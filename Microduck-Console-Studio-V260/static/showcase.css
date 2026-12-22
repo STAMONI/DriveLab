@@ -1,0 +1,129 @@
+/* Show page: one screen, big targets, no settings. Everything technical lives
+   in the console at /index.html; this page is what an audience looks at. */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:radial-gradient(1100px 620px at 18% -8%,#17301f 0%,transparent 62%),
+             radial-gradient(900px 520px at 96% 4%,#11252b 0%,transparent 58%),#0a100e;
+  color:#e7f0ea;
+  font:14px/1.5 "Inter","Microsoft YaHei",-apple-system,"Segoe UI",system-ui,sans-serif;
+  --green:#c1f577;--line:#24332c;--panel:#101a17;--soft:#0d1513;--muted:#86998f;--warm:#e2b977;--red:#ef8f87;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:not-allowed}
+h2{margin:0;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#9db3a8}
+.app{max-width:1640px;margin:0 auto;padding:16px 18px 10px;display:flex;flex-direction:column;gap:14px;min-height:100%}
+.muted{color:var(--muted);font-size:12px}
+.note{margin:10px 2px 0;color:var(--muted);font-size:12px;line-height:1.6}
+
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:2px 4px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:38px;height:38px;flex:none}
+.brand svg rect{fill:var(--green)}
+.brand svg path{fill:#16210f}
+.brand b{display:block;font-size:17px;letter-spacing:.22em;font-weight:700}
+.brand span{display:block;font-size:12px;color:#88a294;letter-spacing:.04em}
+.top-right{display:flex;align-items:center;gap:12px}
+.clock{font:13px/1 ui-monospace,Consolas,monospace;color:#7f9589;letter-spacing:.1em}
+.chip{border-radius:999px;padding:6px 14px;font-size:12px;letter-spacing:.04em;border:1px solid #2b3d33;background:#14211c;color:#a9c3b2;white-space:nowrap}
+.chip.ok{background:#20301c;border-color:#3f5a2f;color:#dcf7bd}
+.chip.warn{background:#2c2618;border-color:#5b4a26;color:#f0d39a}
+.chip.bad{background:#301f1d;border-color:#5a3531;color:#f3b3aa}
+.ghost-link{font-size:12px;color:#7e948a;text-decoration:none;border-bottom:1px dashed #33463b;padding-bottom:2px}
+.ghost-link:hover{color:var(--green)}
+
+/* layout */
+.grid{display:grid;gap:14px;flex:1;
+  grid-template-columns:minmax(0,1.45fr) minmax(360px,.78fr);
+  grid-template-areas:"stage demos" "stage actions" "pad vehicles";
+  align-items:stretch}
+.stage{grid-area:stage}.demos{grid-area:demos}.actions{grid-area:actions}.pad{grid-area:pad}.vehicles{grid-area:vehicles}
+.card{background:linear-gradient(180deg,#121d1a,#0f1714);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;min-width:0}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+
+/* stage */
+.stage{padding-bottom:10px}
+.duck{position:relative;flex:1;min-height:340px;border-radius:10px;background:radial-gradient(600px 320px at 50% 38%,#16241f 0%,#0b1311 72%);overflow:hidden}
+.duck canvas{display:block;width:100%;height:100%}
+.duck .robot-side-tag{display:none}
+.duck-empty{position:absolute;inset:0;display:grid;place-items:center;color:#5f7a6c;font-size:12px;letter-spacing:.1em}
+.stage-foot{display:flex;align-items:center;gap:9px;padding-top:9px;font-size:12px;color:#7f948a}
+.stage-foot .dot{width:7px;height:7px;border-radius:50%;background:#3f5a4b;flex:none}
+.stage-foot .dot.live{background:var(--green);box-shadow:0 0 12px #c1f57780}
+.views{margin-left:auto;display:flex;gap:6px}
+.views button{border:1px solid #2b3d33;border-radius:7px;padding:4px 10px;font-size:12px;color:#9db3a8}
+.views button:hover{color:var(--green);border-color:#4c6a52}
+
+/* demo modes */
+.demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.demo{border:1px solid #27382f;background:#0d1714;border-radius:11px;padding:11px 12px;text-align:left;position:relative;overflow:hidden;transition:border-color .15s,background .15s}
+.demo:hover:not(:disabled){border-color:#4f6d45;background:#12201a}
+.demo .no{font:11px/1 ui-monospace,monospace;color:#5d7a68;letter-spacing:.12em}
+.demo .name{display:block;margin:5px 0 2px;font-size:15px;font-weight:650;letter-spacing:.01em}
+.demo .hint{display:block;font-size:11px;color:#82988c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.demo.running{border-color:var(--green);background:#17281a}
+.demo.running .name{color:var(--green)}
+.demo .bar{position:absolute;left:0;bottom:0;height:2px;background:var(--green);width:0}
+.demo.running .bar{transition:width .3s linear}
+.stop{margin-top:10px;border:1px solid #6b3b34;background:#2a1a18;color:#f0b7ae;border-radius:9px;padding:9px;font-size:13px;letter-spacing:.06em}
+.stop:hover{background:#35201d}
+
+/* action chips */
+.action-groups{display:flex;flex-direction:column;gap:9px}
+.group-label{font-size:11px;color:#7a9186;letter-spacing:.12em;text-transform:uppercase}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip-action{border:1px solid #2c4036;background:#0e1a16;border-radius:8px;padding:6px 11px;font-size:12px}
+.chip-action:hover:not(:disabled){border-color:#546f4a;color:var(--green)}
+.chip-action[data-known=false]{opacity:.35}
+.link{font-size:11px;color:#8aa596;border-bottom:1px dashed #33463b;padding:0 0 1px}
+.link:hover{color:var(--green)}
+
+/* remote pad */
+.pad-grid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,64px);gap:7px}
+.pad-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1px solid #2b3d33;background:#0e1a16;border-radius:11px;font-size:17px;color:#bcd4c4;user-select:none}
+.pad-btn small{font-size:11px;color:#7f948a;letter-spacing:.04em}
+.pad-btn:hover:not(:disabled){border-color:#4c6a52}
+.pad-btn.held{border-color:var(--green);background:#1b2c1d;color:var(--green)}
+.pad-btn.up{grid-area:1/2}.pad-btn.left{grid-area:2/1}.pad-btn.mid{grid-area:2/2}.pad-btn.right{grid-area:2/3}
+.pad-btn.down{grid-area:3/2}.pad-btn.turn-left{grid-area:3/1}.pad-btn.turn-right{grid-area:3/3}
+.pad-life{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+.life{border:1px solid #31443a;background:#111d18;border-radius:9px;padding:9px;font-size:12px;color:#b3cabb}
+.life:hover:not(:disabled){border-color:#4c6a52;color:var(--green)}
+.life.armed{border-color:#5b7a3f;color:#dcf7bd;background:#1b2a18}
+
+/* vehicles */
+.vehicle-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1}
+.vehicle{border:1px solid #24352d;border-radius:11px;background:#0d1714;padding:11px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.vehicle header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.vehicle h3{margin:0;font-size:13px;font-weight:600;color:#cfe2d6}
+.v-state{font-size:10px;letter-spacing:.08em;padding:2px 7px;border-radius:999px;background:#1b2b22;color:#9cc9a8}
+.v-state.off{background:#2c2018;color:#e0b389}
+.v-speed{display:flex;align-items:baseline;gap:5px}
+.v-speed b{font:26px/1.1 ui-monospace,Consolas,monospace;color:#eaf5ee;letter-spacing:-.02em}
+.v-speed small{font-size:11px;color:#7f948a}
+.v-meta{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:#879c91}
+.v-meta b{color:#d7e7dc;font-weight:600;font-family:ui-monospace,Consolas,monospace}
+.v-chart{width:100%;height:44px;display:block;border-radius:6px;background:#0a1411}
+.v-empty{color:#6d8377;font-size:12px;display:grid;place-items:center;min-height:120px;border:1px dashed #2a3d33;border-radius:10px;text-align:center;padding:10px}
+.badge{font-size:10px;letter-spacing:.06em;border:1px solid #3a4a3f;border-radius:999px;padding:2px 9px;color:#9db3a8}
+.badge.example{border-color:#5b4a26;color:#e2c489}
+
+/* footer + toast */
+.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:11px;color:#6f877b;padding:2px 4px 6px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1d2b22;border:1px solid #4d6a45;color:#dcf2c8;padding:10px 18px;border-radius:10px;font-size:12px;box-shadow:0 16px 40px #0009;max-width:80vw;z-index:9}
+.toast.bad{background:#2c1d1b;border-color:#6d3c35;color:#f3c0b7}
+
+/* narrow screens: one column, keep the stage first */
+@media(max-width:1180px){
+  .grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "demos" "actions" "pad" "vehicles"}
+  .duck{min-height:300px}
+}
+@media(max-width:620px){
+  .app{padding:10px}
+  .brand b{font-size:15px}.brand span{display:none}
+  .top-right .clock{display:none}
+  .demo-grid{grid-template-columns:1fr}
+  .vehicle-grid{grid-template-columns:1fr}
+  .pad-grid{grid-template-rows:repeat(3,56px)}
+}

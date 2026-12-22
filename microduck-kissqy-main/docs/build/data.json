@@ -1,0 +1,428 @@
+{
+  "currency": "CNY",
+  "reviewed": "2026-11-01",
+  "priceBasis": "作者历史采购记录、成品板定价，以及补充的京东 TF 卡与读卡器报价、作者更新的双头反向舵机线单价、作者补充的飞特 URT2 报价；商品价格以下单时为准。",
+  "items": [
+    {
+      "id": "part-01",
+      "name": "飞特 HD1910 串口总线舵机",
+      "spec": "HD-1910-C001；HD-1910-C001",
+      "unit": "只",
+      "quantity": 15,
+      "unitQuote": "123.00",
+      "subtotalCents": 184500,
+      "group": "electronics",
+      "url": "https://e.tb.cn/h.jhmwoGCAcQbwZRt?tk=i4416azfdRS",
+      "note": "装机 15 只。型号选 HD-1910-C001。"
+    },
+    {
+      "id": "urt2",
+      "name": "飞特 URT2 舵机调试板",
+      "spec": "URT2；用于飞特舵机编号设置。",
+      "unit": "个",
+      "quantity": 1,
+      "unitQuote": "45.00",
+      "subtotalCents": 4500,
+      "group": "electronics",
+      "url": "https://item.taobao.com/item.htm?abbucket=0&id=603181554943&skuId=4836538640319",
+      "note": "用于设置／修改舵机编号（ID）；已有可复用。"
+    },
+    {
+      "id": "part-02",
+      "name": "Radxa ZERO 3W",
+      "spec": "2GB RAM 无 eMMC 带排针[【Microduck 原版主板】]；2GB RAM / 无eMMC / 带排针",
+      "unit": "个",
+      "quantity": 1,
+      "unitQuote": "309.00",
+      "subtotalCents": 30900,
+      "group": "electronics",
+      "url": "https://item.taobao.com/item.htm?id=763812025816",
+      "note": "配套镜像对应 ZERO 3W；2GB、无 eMMC、带排针。"
+    },
+    {
+      "id": "tf32g",
+      "name": "忆捷 32GB TF 存储卡",
+      "spec": "32GB，监控／记录仪款；作者确认 32GB 即可。",
+      "unit": "张",
+      "quantity": 1,
+      "unitQuote": "39.90",
+      "subtotalCents": 3990,
+      "group": "electronics",
+      "url": "https://item.jd.com/7577435.html?pcdk=eEBXN8tCQR5L8OyFhPK6-ChtO-EgJ8wAa8kzyCTEPOo%3D.qliT.8Idm",
+      "note": "作者补充的京东购买入口与参考价格；刷入配套系统镜像，读卡器已单独列价。"
+    },
+    {
+      "id": "card",
+      "name": "山泽双头高速读卡器",
+      "spec": "SD／TF 卡同读；用于将系统镜像写入 TF 卡。",
+      "unit": "个",
+      "quantity": 1,
+      "unitQuote": "22.90",
+      "subtotalCents": 2290,
+      "group": "electronics",
+      "url": "https://3.cn/393kj-8k?jkl=@I2cIJ7xKJzv@",
+      "note": "作者补充的京东购买入口与参考价格；已有兼容读卡器可复用。"
+    },
+    {
+      "id": "part-03",
+      "name": "NP-F550 电池与双充套装",
+      "spec": "【NP-F550补光灯专用▲2200mAh】2电+标准双充套裝；沣标 NP-F550 / 2200mAh / 2块电池＋标准双充",
+      "unit": "套",
+      "quantity": 1,
+      "unitQuote": "84.59",
+      "subtotalCents": 8459,
+      "group": "electronics",
+      "url": "https://item.taobao.com/item.htm?id=585415365001",
+      "note": "历史订单是 2 块电池＋双充的套装。"
+    },
+    {
+      "id": "part-04",
+      "name": "IMX219 160度摄像头",
+      "spec": "SKU：IMX219 160度摄像头",
+      "unit": "个",
+      "quantity": 1,
+      "unitQuote": "64.35",
+      "subtotalCents": 6435,
+      "group": "electronics",
+      "url": "https://item.taobao.com/item.htm?id=1083291197130&skuId=6300750750661",
+      "note": "用于头部视野，选择指定 160° 款式。"
+    },
+    {
+      "id": "part-05",
+      "name": "8×8 ToF 测距模块",
+      "spec": "VL53L5X V2模块配盖片；VL53L5X V2模块配盖片（商品标题 VL53L5CX）",
+      "unit": "个",
+      "quantity": 1,
+      "unitQuote": "49.50",
+      "subtotalCents": 4950,
+      "group": "electronics",
+      "url": "https://item.taobao.com/item.htm?id=737603917521",
+      "note": "用于测距；采购的是模块，不是裸芯片。"
+    },
+    {
+      "id": "part-06",
+      "name": "扬声器",
+      "spec": "3525腔体-4Ω3W/喇叭；3525 腔体 / 4Ω 3W",
+      "unit": "个",
+      "quantity": 1,
+      "unitQuote": "3.08",
+      "subtotalCents": 308,
+      "group": "electronics",
+      "url": "https://item.taobao.com/item.htm?id=683920556900",
+      "note": "用于声音；接头需与所购 HAT 版本匹配。"
+    },
+    {
+      "id": "part-07",
+      "name": "盖世小鸡启明星2无线游戏手柄",
+      "spec": "启明星2；蓝牙 / Xbox 模式",
+      "unit": "个",
+      "quantity": 1,
+      "unitQuote": "89.91",
+      "subtotalCents": 8991,
+      "group": "electronics",
+      "url": "https://e.tb.cn/h.j3ZcczhbdezbYBk?tk=1u6dTxTGFkS",
+      "note": "用于实体操控，按配套中控说明配对。"
+    },
+    {
+      "id": "part-08",
+      "name": "6700 开式薄壁轴承",
+      "spec": "6700开式【轴承钢·精品级】10*15*3MM；6700开式 / 10×15×3mm / 轴承钢精品级",
+      "unit": "只",
+      "quantity": 5,
+      "unitQuote": "1.94",
+      "subtotalCents": 970,
+      "group": "bearings",
+      "url": "https://item.taobao.com/item.htm?id=625390659071",
+      "note": "采购包数包含参考备料；按打印件与装配位置使用。"
+    },
+    {
+      "id": "part-09",
+      "name": "ET2216 薄壁轴承",
+      "spec": "ET2216【精品级】16*22*4MM[轴承钢]；ET2216 / 16×22×4mm / 轴承钢精品级",
+      "unit": "只",
+      "quantity": 12,
+      "unitQuote": "2.91",
+      "subtotalCents": 3492,
+      "group": "bearings",
+      "url": "https://item.taobao.com/item.htm?id=733598659967",
+      "note": "采购包数包含参考备料；按打印件与装配位置使用。"
+    },
+    {
+      "id": "part-10",
+      "name": "M2×4 十字盘头平尾自攻螺丝",
+      "spec": "M2*4[200只]镀镍；铁镀镍 / 十字圆头 / 平尾自攻 / M2×4",
+      "unit": "包（200个）",
+      "quantity": 1,
+      "unitQuote": "3.03",
+      "subtotalCents": 303,
+      "group": "screws",
+      "url": "https://item.taobao.com/item.htm?id=534923831046",
+      "note": "采购包数包含参考备料；按打印件与装配位置使用。"
+    },
+    {
+      "id": "part-11",
+      "name": "M2×5 十字盘头平尾自攻螺丝",
+      "spec": "M2*5[200只]镀镍；铁镀镍 / 十字圆头 / 平尾自攻 / M2×5",
+      "unit": "包（200个）",
+      "quantity": 1,
+      "unitQuote": "0.00",
+      "subtotalCents": 0,
+      "group": "screws",
+      "url": "https://item.taobao.com/item.htm?id=534923831046",
+      "note": "0 元是历史订单优惠金额，下单时需补实际报价。"
+    },
+    {
+      "id": "part-12",
+      "name": "M2×6 十字盘头平尾自攻螺丝",
+      "spec": "M2*6[200只]镀镍；铁镀镍 / 十字圆头 / 平尾自攻 / M2×6",
+      "unit": "包（200个）",
+      "quantity": 1,
+      "unitQuote": "3.31",
+      "subtotalCents": 331,
+      "group": "screws",
+      "url": "https://item.taobao.com/item.htm?id=534923831046",
+      "note": "采购包数包含参考备料；按打印件与装配位置使用。"
+    },
+    {
+      "id": "part-13",
+      "name": "M2×8 十字盘头平尾自攻螺丝",
+      "spec": "M2*8[200只]镀镍；铁镀镍 / 十字圆头 / 平尾自攻 / M2×8",
+      "unit": "包（200个）",
+      "quantity": 1,
+      "unitQuote": "3.59",
+      "subtotalCents": 359,
+      "group": "screws",
+      "url": "https://item.taobao.com/item.htm?id=534923831046",
+      "note": "采购包数包含参考备料；按打印件与装配位置使用。"
+    },
+    {
+      "id": "hub-screw-m2x8",
+      "name": "M2×8 超薄平尾自攻螺丝",
+      "spec": "M2×8；超薄头 / 平尾自攻；200 个包邮",
+      "unit": "包（200个）",
+      "quantity": 1,
+      "unitQuote": "1.91",
+      "subtotalCents": 191,
+      "group": "screws",
+      "url": "https://detail.tmall.com/item.htm?id=619742150926&skuId=5593142362558",
+      "note": "HUB 板专用，超薄头防卡鸭脖；整包为备料数量。"
+    },
+    {
+      "id": "part-14",
+      "name": "M2×12 十字盘头平尾自攻螺丝",
+      "spec": "M2*12[200只]镀镍；铁镀镍 / 十字圆头 / 平尾自攻 / M2×12",
+      "unit": "包（200个）",
+      "quantity": 1,
+      "unitQuote": "3.88",
+      "subtotalCents": 388,
+      "group": "screws",
+      "url": "https://item.taobao.com/item.htm?id=534923831046",
+      "note": "采购包数包含参考备料；按打印件与装配位置使用。"
+    },
+    {
+      "id": "part-15",
+      "name": "M2.6×8 十字盘头平尾自攻螺丝",
+      "spec": "M2.6*8[200只]镀镍；铁镀镍 / 十字圆头 / 平尾自攻 / M2.6×8",
+      "unit": "包（200个）",
+      "quantity": 1,
+      "unitQuote": "3.59",
+      "subtotalCents": 359,
+      "group": "screws",
+      "url": "https://item.taobao.com/item.htm?id=534923831046",
+      "note": "采购包数包含参考备料；按打印件与装配位置使用。"
+    },
+    {
+      "id": "part-19",
+      "name": "SH1.0 4P TOF→HAT 连接线",
+      "spec": "SH1.0 / 4P / 100mm / 5条装",
+      "unit": "包（5条）",
+      "quantity": 1,
+      "unitQuote": "3.38",
+      "subtotalCents": 338,
+      "group": "wiring",
+      "url": "https://detail.tmall.com/item.htm?id=624787779569&skuId=5070155728412",
+      "note": "TOF 模块接 HAT J5；3.38 元为每包 5 条的价格，插接前核对两端针序。"
+    },
+    {
+      "id": "part-20",
+      "name": "AMP2.0 3P 舵机线 20cm（双头反向）",
+      "spec": "200mm;1007/24#;3P;AMP2.0；200mm / 1007 / 24AWG / 3P / AMP2.0 / 双头反向",
+      "unit": "条",
+      "quantity": 30,
+      "unitQuote": "1.50",
+      "subtotalCents": 4500,
+      "group": "wiring",
+      "url": "https://item.taobao.com/item.htm?id=825340808235",
+      "note": "历史采购数量含备料，10 cm／20 cm 按走线长度使用。"
+    },
+    {
+      "id": "part-21",
+      "name": "AMP2.0 3P 舵机线 10cm（双头反向）",
+      "spec": "100mm;1007/24#;3P;AMP2.0；100mm / 1007 / 24AWG / 3P / AMP2.0 / 双头反向",
+      "unit": "条",
+      "quantity": 30,
+      "unitQuote": "1.50",
+      "subtotalCents": 4500,
+      "group": "wiring",
+      "url": "https://item.taobao.com/item.htm?id=825340808235",
+      "note": "历史采购数量含备料，并非装机必须各用 30 条。"
+    },
+    {
+      "id": "part-24",
+      "name": "彩色热缩管套装",
+      "spec": "袋装 164片 彩色 【2倍收缩】；164片 / 彩色 / 2倍收缩",
+      "unit": "个",
+      "quantity": 1,
+      "unitQuote": "0.99",
+      "subtotalCents": 99,
+      "group": "wiring",
+      "url": "https://item.taobao.com/item.htm?id=945215173380",
+      "note": "接口规格与板卡版本匹配后购买。"
+    }
+  ],
+  "boards": [
+    {
+      "id": "hat",
+      "name": "HAT 成品板",
+      "spec": "AMP2.0 舵机接口；喇叭直插即用，无需自行短接；通信稳定不丢包。",
+      "unit": "块",
+      "quantity": 1,
+      "unitQuote": "119.00",
+      "subtotalCents": 11900,
+      "group": "boards",
+      "url": "https://item.taobao.com/item.htm?id=1095121548583",
+      "note": "配套 ZERO 使用，提供供电、舵机通信与音频连接。",
+      "highlights": [
+        "AMP2.0 舵机接口",
+        "喇叭直插即用",
+        "无需自行短接",
+        "不丢包"
+      ]
+    },
+    {
+      "id": "imu",
+      "name": "IMU 成品板",
+      "spec": "AMP2.0 接口；姿态稳定不漂移；已预烧录 FT6，无需另行烧录。",
+      "unit": "块",
+      "quantity": 1,
+      "unitQuote": "99.00",
+      "subtotalCents": 9900,
+      "group": "boards",
+      "url": "https://item.taobao.com/item.htm?id=1095121548583",
+      "note": "配套仓库电池仓，贴合背部主安装板、J1 端子朝上固定，可直接使用作者 IMU 标定参数。",
+      "highlights": [
+        "AMP2.0 接口",
+        "不漂移",
+        "已预烧录 FT6",
+        "直接使用作者 IMU 标定参数"
+      ]
+    },
+    {
+      "id": "hub",
+      "name": "HUB V3 成品分线板",
+      "spec": "全部接口均为 AMP2.0；舵机总线与电池供电分线；板载 1000 µF 缓冲电容，防止瞬时压降导致 ZERO 重启。",
+      "unit": "块",
+      "quantity": 1,
+      "unitQuote": "69.00",
+      "subtotalCents": 6900,
+      "group": "boards",
+      "url": "https://item.taobao.com/item.htm?id=1095121548583",
+      "note": "安装在 10、20 舵机上方；电源与总线均使用 AMP2.0，搭配匹配的成品线直插免焊，按实板丝印核对连接。",
+      "diyRequired": true,
+      "highlights": [
+        "全部接口均为 AMP2.0",
+        "1000 µF 缓冲电容",
+        "防止瞬时压降导致 ZERO 重启",
+        "成品线直插免焊"
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "id": "boards",
+      "name": "HAT、IMU 与 HUB 成品板"
+    },
+    {
+      "id": "electronics",
+      "name": "主控、舵机与配套功能"
+    },
+    {
+      "id": "bearings",
+      "name": "轴承"
+    },
+    {
+      "id": "screws",
+      "name": "螺丝与备料"
+    },
+    {
+      "id": "wiring",
+      "name": "线材与接插件"
+    }
+  ],
+  "diyMaterialsMinCents": 9422,
+  "diyMaterialsMaxCents": 13422,
+  "diyToolsMinCents": 80000,
+  "diyToolsMaxCents": 100000,
+  "printerReferenceCents": 350000,
+  "source": "https://github.com/kissqy/Microduck-kissqy/blob/main/DUCK-SHOPPING-LIST.md",
+  "unpriced": [
+    {
+      "id": "battery-power",
+      "name": "电池接入",
+      "spec": "HUB V3 全部接口均为 AMP2.0；香蕉取电板也采用 AMP2.0，搭配匹配的成品线即可直插免焊。香蕉取电板暂未上架，预计 2026 年 11 月 16 日前后上架。旧版 HUB 的 XH2.54-2P、M2.6 螺丝取电及香蕉板焊线方式仅作历史参考；接线前按对应版本实板丝印核对极性。",
+      "url": "https://kissqy.github.io/Microduck-kissqy/build/shopping.html#battery-power-reference",
+      "purchaseLabel": "查看取电"
+    },
+    {
+      "id": "hand-tools",
+      "name": "常规装配手工具",
+      "spec": "与螺丝匹配的工具、剪线与绝缘用品、测量工具；已有可复用。",
+      "url": "https://github.com/kissqy/Microduck-kissqy/blob/main/docs/BUILD-TOOLS.md"
+    }
+  ],
+  "optional": [
+    {
+      "id": "rollers",
+      "name": "623ZZ 微型轴承",
+      "spec": "623 内 3 外 10 厚 4，参考采购 8 只；普通脚掌首次行走不需要。",
+      "quantity": 8,
+      "unit": "只",
+      "subtotalCents": 1200,
+      "url": "https://item.taobao.com/item.htm?id=618009195719",
+      "group": "bearings",
+      "unitQuote": "1.50",
+      "note": "滑轮选配；普通脚掌首次行走不需要，不计入基础采购合计。"
+    }
+  ],
+  "printingEdition": {
+    "id": "printing",
+    "name": "缝合怪版整套打印件",
+    "url": "https://github.com/kissqy/Microduck-kissqy/blob/main/docs/assets/purchase-wechat-qr.jpg",
+    "features": [
+      {
+        "title": "打印方向优化",
+        "description": "优化打印方向，兼顾装配间隙、轴承承重与结构强度。"
+      },
+      {
+        "title": "电池仓优化",
+        "description": "电池仓扣板加厚。作者实测上百次电池拆装，卡扣未断；鸭子频繁摔倒仍保持供电。"
+      },
+      {
+        "title": "IMU 安装优化",
+        "description": "配套作者的 IMU 安装方案，标定可参考作者数据，再完成本机标定。"
+      },
+      {
+        "title": "滑轮快换",
+        "description": "无需拆装舵机即可替换滑轮套件，换装更方便。"
+      },
+      {
+        "title": "头部散热优化",
+        "description": "头部增加散热孔，改善内部散热。"
+      },
+      {
+        "title": "装配细节优化",
+        "description": "优化胯部旋转组件与腿部安装结构，配套飞特全套适配；改进易断螺丝孔和大小摄像头安装螺丝柱。"
+      }
+    ]
+  }
+}

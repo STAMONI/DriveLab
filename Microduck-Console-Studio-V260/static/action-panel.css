@@ -1,0 +1,11 @@
+/* Action panel: one button per installed action, grouped by kind. */
+.action-panel{grid-column:auto;min-width:0}
+.action-content{padding:12px 18px 4px;display:grid;gap:13px}
+.action-group{display:grid;gap:7px}
+.action-group h3{font-size:12px;color:#a7b7af;font-weight:600;display:flex;align-items:baseline;gap:8px}
+.action-count{font-size:11px;color:#75887e;font-weight:400}
+.action-grid{display:flex;flex-wrap:wrap;gap:6px;min-height:27px;font-size:12px;color:#7d9188;align-items:flex-start}
+.action-button{padding:6px 11px;font-size:12px}
+.action-button[data-kind=emotion]{border-color:#3a4a3c;background:#1a2420}
+.action-panel .panel-note{margin:0}
+@media(max-width:650px){.action-content{padding:10px 12px 2px;gap:10px}.action-button{padding:6px 9px}}

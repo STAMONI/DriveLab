@@ -1,0 +1,28 @@
+{
+  "source": "example",
+  "note": "示例数据，只用于展示排版。填入真实数值后把 source 改成 live。",
+  "vehicles": [
+    {
+      "name": "车辆 A · 巡游车",
+      "state": "巡游中",
+      "online": true,
+      "speed": 12.4,
+      "unit": "km/h",
+      "battery": 76,
+      "distance": 0.42,
+      "heading": 32,
+      "history": [8.2, 9.1, 10.4, 11.0, 10.8, 11.6, 12.0, 12.4]
+    },
+    {
+      "name": "车辆 B · 跟随车",
+      "state": "待机",
+      "online": true,
+      "speed": 0.0,
+      "unit": "km/h",
+      "battery": 58,
+      "distance": 1.87,
+      "heading": 112,
+      "history": [3.4, 3.0, 2.1, 1.4, 0.8, 0.3, 0.1, 0.0]
+    }
+  ]
+}
