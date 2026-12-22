@@ -1,0 +1,190 @@
+frame_id: map
+
+# 停车点/环岛/坡道的值已按 2026-12-22 现场新扫图融合后的导航图实测校准：
+# 车位取顶部三个车位框中心；两个小环岛取环岛顶侧车道上的停车点（到岛中心 0.6~0.7 m）；
+# 长方体取新扫图 145 px 团质心（车停在它西侧车道点，0.91 m 外）。
+# CAD→map：绕原点逆时针转 12.4°，再平移 (0.585, -3.573)。
+# 现场放好锥体后，用 landmark_capture 在 RViz 里点一下即可改写。
+
+defaults:
+  speed: 0.15          # 默认巡航速度（m/s）
+  goal_spacing: 0.25   # 发给 nav2 的目标点间距（m）
+
+# 车道中心线文件；留空 = 用 fishbot_multi 安装的 config/lanes.yaml
+lanes_file: ''
+
+landmarks:
+  # ---- 顶部三个横向停车位（接驳位）：中心点 + 车位正前的车道对准点 ----
+  slot_1:
+    {x: 3.876, y: 1.205, yaw_deg: 102.4, note: '1 号接驳车位中心（融合图车位框实测）'}
+  slot_1_lane: {x: 4.021, y: 0.499, note: '1 号位正前车道对准点'}
+  slot_2:
+    {x: 4.208, y: 1.278, yaw_deg: 102.4, note: '2 号接驳车位中心（融合图车位框实测）'}
+  slot_2_lane: {x: 4.353, y: 0.572, note: '2 号位正前车道对准点'}
+  slot_3:
+    {x: 4.550, y: 1.353, yaw_deg: 102.4, note: '3 号接驳/充电车位中心（融合图车位框实测）'}
+  slot_3_lane: {x: 4.705, y: 0.649, note: '3 号位正前车道对准点'}
+
+  # ---- 顶部最左横车位（CAD「接驳车位」，x 1.58..2.36 × y 3.76..4.18，长边横向）----
+  # 车位被车位线围住，nav2 不进格 → 用 park_side：到南侧车道对准点，转成车头朝外，
+  # 倒车入位（默认距离 = 对准点到车位中心 0.44 m），停 dwell 秒，直行开出，转回外环方向。
+  slot_side:
+    {x: 1.659, y: 0.718, yaw_deg: 12.4, note: '最左横车位（接驳车位）中心'}
+  slot_side_front:
+    {x: 1.667, y: 0.275, note: '横车位南侧外环车道对准点（倒车入位起点）'}
+
+  # ---- 取送货要点名的地方 ----
+  cuboid:
+    {x: 5.260, y: -1.136, note: '取货长方体中心：2026-12-22 新扫图实测 (5.26,-1.14)，约 0.8×0.45 m，已盖进导航图'}
+  roundabout_top_right:
+    {x: 4.850, y: 0.940, note: '上方右侧小环岛（送货点B）顶侧车道停车点；岛中心 4.996,0.212'}
+  roundabout_top_left:
+    {x: 1.080, y: 0.150, note: '上方左侧小环岛（取货点A）顶侧车道停车点；岛中心 1.246,-0.612'}
+
+  # ---- 施工区借道的进出点（车道点，在障碍区两侧约 1 m 处）----
+  constr_in: {x: 2.942, y: 0.518}
+  constr_out: {x: 0.497, y: 0.014}
+
+  # ---- 坡道（2026-12-22 现场确认：底部车道正中间，上坡紧接着下坡）----
+  # 位于"中间车道下方"的底部车道橙段（CAD y≈0.6，x 4.0..6.5，map 约 (4.36,-2.13)→(6.81,-1.59)）正中间；
+  # 2D 激光扫不到坡面 → 导航图里不画障碍，坡度/卡住交给 slope_guard（/imu 俯仰）。
+  ramp: {x: 5.59, y: -1.88, note: '坡道中心（底部车道正中间，CAD (5.25,0.6)）；现场可用 landmark_capture 再校'}
+  # 底部车道左段（轮滑场地下方，map 约 (0.2..2.6,-3.0..-2.2)）现场确认也可通行，现有外环路线不经过。
+
+zones:
+  construction:
+    # 锥体圈出的施工区（占住外车道）；多边形是 CAD 矩形 (1.4..2.4, 3.30..3.70) 的换算值
+    polygon:
+      - [1.244, -0.049]
+      - [2.220, 0.165]
+      - [2.134, 0.556]
+      - [1.158, 0.341]
+    clearance: 0.10   # 绕行时车身离障碍区边界至少留的距离
+    borrow: 0.40      # 初始借道量（一个车道宽）
+    ramp: 0.30        # 进出借道段的过渡长度
+    max_extra: 0.60   # 躲不开时最多再往外让多少
+    speed: 0.12       # 借道段限速
+    note: 占住外车道，借内车道绕过；锥体实际位置更新后改 polygon
+
+missions:
+  # 接驳（默认）：最左横车位倒车入位停 10 s，开出后逆时针走一圈
+  shuttle:
+    description: 接驳：最左横车位倒车入位停 10 s，开出后外环逆时针一圈
+    steps:
+      - {kind: park_side, dwell: 10.0, speed: 0.05}
+      - {kind: follow, lane: outer, direction: ccw, speed: 0.15, slope_mode: true}
+
+  shuttle_slot_1:
+    description: 顶部 1 号竖车位接驳（直行进位停 10 s，倒车出位后逆时针走一圈）
+    steps:
+      - {kind: park_in_slot, slot: 1, dwell: 10.0, depth: 0.70, speed: 0.05}
+      - {kind: follow, lane: outer, direction: ccw, speed: 0.15}
+
+  shuttle_slot_2:
+    description: 顶部 2 号竖车位接驳（直行进位停 10 s，倒车出位后逆时针走一圈）
+    steps:
+      - {kind: park_in_slot, slot: 2, dwell: 10.0, depth: 0.70, speed: 0.05}
+      - {kind: follow, lane: outer, direction: ccw, speed: 0.15}
+
+  shuttle_slot_3:
+    description: 顶部 3 号充电位接驳（直行进位停 10 s，倒车出位后逆时针走一圈）
+    steps:
+      - {kind: park_in_slot, slot: 3, dwell: 10.0, depth: 0.70, speed: 0.05}
+      - {kind: follow, lane: outer, direction: ccw, speed: 0.15}
+
+  # 演示主任务：车摆在 3 号充电位（车头朝位内 yaw 102.4°）→ 倒出位 → 外环逆时针 →
+  # 横车位倒车入位停 10 s → 上方左小环岛 2 s → 坡道 → 长方体 5 s → 上方右小环岛 2 s → 回 3 号位。
+  lap_slot_3:
+    description: 从 3 号充电位起步：倒出位→外环逆时针→横车位倒车入位停 10 s→左小环岛 2 s→坡道→长方体 5 s→右小环岛 2 s→回 3 号位
+    steps:
+      - {kind: drive, distance: -0.70, speed: 0.05}
+      - {kind: rotate_to_lane, landmark: slot_3_lane, lane: outer, direction: ccw}
+      - {kind: follow, lane: outer, direction: ccw, from: slot_3_lane, to: slot_side_front, speed: 0.15, slope_mode: true}
+      - {kind: park_side, dwell: 10.0, speed: 0.05}
+      - kind: follow
+        lane: outer
+        direction: ccw
+        from: slot_side_front
+        to: roundabout_top_left
+        speed: 0.15
+        slope_mode: true
+        stop_at:
+          - {landmark: roundabout_top_left, seconds: 2.0}
+      - kind: follow
+        lane: outer
+        direction: ccw
+        from: roundabout_top_left
+        to: slot_3_lane
+        speed: 0.15
+        slope_mode: true
+        stop_at:
+          - {landmark: cuboid, seconds: 5.0}
+          - {landmark: roundabout_top_right, seconds: 2.0}
+      - {kind: goto, landmark: slot_3_lane, speed: 0.08}
+      - {kind: rotate, yaw_deg: 102.4}
+      - {kind: drive, distance: 0.70, speed: 0.05}
+      - {kind: stop, seconds: 2.0}
+
+  delivery:
+    description: 取送货（经过长方体停 5 s，两个小环岛各停 2 s）
+    steps:
+      - kind: follow
+        lane: outer
+        direction: ccw
+        speed: 0.15
+        stop_at:
+          - {landmark: cuboid, seconds: 5.0}
+          - {landmark: roundabout_top_right, seconds: 2.0}
+          - {landmark: roundabout_top_left, seconds: 2.0}
+
+  construction:
+    description: 施工区借道（提前往外侧让出 borrow 米绕过锥体，再回中线）
+    steps:
+      - kind: follow
+        lane: outer
+        direction: ccw
+        from: constr_in
+        to: constr_out
+        speed: 0.12
+        avoid_zones: [construction]
+
+  # 坡道：底部车道正中间（见 landmarks.ramp）；外环 lane 走的就是这一段。
+  # 2D 激光扫不到坡面，地图里坡道不画障碍；限速/卡住由 slope_guard 按 /imu 俯仰自动处理。
+  slope:
+    description: 全环线低速通过（外环经过底部车道正中间的坡道；上坡紧接着下坡，slope_guard 自动压限速/报卡住）
+    steps:
+      - {kind: follow, lane: outer, direction: ccw, speed: 0.12, slope_mode: true}
+
+  # 充电位（顶部右侧三竖车位中间 = 2 号位）起步演示：车头朝外（yaw -77.6°）放在充电位 →
+  # 直行 0.70 m 出位 → 外环逆时针 → 横车位倒车入位停 10 s → 左小环岛 2 s → 坡道 →
+  # 长方体 5 s → 右小环岛 2 s → 回 2 号充电位（转到朝外 yaw -77.6° 后倒车入位）。
+  lap_charge:
+    description: 从 2 号充电位（车头朝外）起步：直行出位→外环逆时针→横车位倒车入位停 10 s→左小环岛 2 s→坡道→长方体 5 s→右小环岛 2 s→倒车回 2 号充电位
+    steps:
+      - {kind: drive, distance: 0.70, speed: 0.05}
+      - {kind: rotate_to_lane, landmark: slot_2_lane, lane: outer, direction: ccw}
+      - {kind: follow, lane: outer, direction: ccw, from: slot_2_lane, to: slot_side_front, speed: 0.15, slope_mode: true}
+      - {kind: park_side, dwell: 10.0, speed: 0.05}
+      - kind: follow
+        lane: outer
+        direction: ccw
+        from: slot_side_front
+        to: roundabout_top_left
+        speed: 0.15
+        slope_mode: true
+        stop_at:
+          - {landmark: roundabout_top_left, seconds: 2.0}
+      - kind: follow
+        lane: outer
+        direction: ccw
+        from: roundabout_top_left
+        to: slot_2_lane
+        speed: 0.15
+        slope_mode: true
+        stop_at:
+          - {landmark: cuboid, seconds: 5.0}
+          - {landmark: roundabout_top_right, seconds: 2.0}
+      - {kind: goto, landmark: slot_2_lane, speed: 0.08}
+      - {kind: rotate, yaw_deg: -77.6}
+      - {kind: drive, distance: -0.70, speed: 0.05}
+      - {kind: stop, seconds: 2.0}

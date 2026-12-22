@@ -20,7 +20,7 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
-DOCK_DEFAULTS = {'dock_x': 4.197, 'dock_y': 1.285, 'dock_yaw_deg': -90.0}
+DOCK_DEFAULTS = {'dock_x': 4.208, 'dock_y': 1.278, 'dock_yaw_deg': -77.6}
 
 
 def load_dock(params_file):

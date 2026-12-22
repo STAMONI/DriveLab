@@ -973,3 +973,32 @@ python3 round_trip_test.py --traversals 3 --ref-yaw 285
 
 > 场地矩形 180° 对称，单帧激光分不出车位在东南还是西北；`--ref-yaw` 就是用一个
 > 已知的朝向把两解分开（例如车头朝西南时给 285°）。
+
+## 18. 地图更新：2026-12-22 新扫图（坡道 + 取货长方体）
+
+2026-12-22 现场用新的 SLAM 扫图 `slam_raw/fishbot_map_slam_raw_20261222.yaml`（314×271 @0.03 m，origin (-3.907,-7.448)）
+重新融合了一版导航图，已写入 `src/fishbot_nav2/maps/fishbot_map.yaml`（419×305 @0.02，origin (-0.640,-3.820)）：
+
+- **输出仍对齐旧 map 坐标系**（挡板中心 (3.553,-0.771)、朝向 +12.40° 不变），`lanes.yaml` 不用改。
+- **地标校准（2026-12-22，按融合图实测）**：顶部三车位框中心 map (3.876,1.205)/(4.208,1.278)/(4.550,1.353)；`slot_N_lane` 保留 `mission.json` 的 CAD 车道点；两个小环岛取**顶侧车道停车点** (1.080,0.150)（取货点A）/(4.850,0.940)（送货点B）（岛中心分别是 (1.246,-0.612)/(4.996,0.212)）；长方体 (5.260,-1.136)；坡道 (5.59,-1.88)。已同步写入 `src/fishbot_tasks/config/missions.yaml`；回充位姿改为 3 号充电位 `(4.550,1.353,102.4°)`（`mission.json` 的 `charge_slot=3`），同步改了 `charge_relocalizer.yaml` 与 launch 默认值。
+- **长方体**：新扫图挡板内唯一的一团障碍（145 px），对齐后在 map 系 bbox x 4.88..5.71 / y -1.44..-0.88（中心 (5.26,-1.14)，约 0.8×0.45 m），用 `--stamp-slam` 盖进融合图（它落在 CAD 该处的岛形障碍内，图形上看不出差别，但以后即使 CAD 图不带它也会在）。
+- **坡道**：现场确认在**底部车道正中间**（"中间车道下方那个车道"的右段，CAD y≈0.6、x 4.0..6.5 → map 约 (4.36,-2.13)→(6.81,-1.59)，中心 (5.58,-1.86)，CAD (5.25,0.6)），**上坡紧接着下坡**；该底部车道左段（轮滑场地下方）现场确认也可通行。2D 激光打不到坡面，新扫图里没有它的回波，**导航图里坡道不画障碍**（按可通行处理），限速/卡住检测由 `fishbot_tasks` 的 `slope_guard`（/imu 俯仰）负责。
+- 旧图备份在 `maps/fishbot_map_20261204.pgm|yaml`；原始新扫图副本在 `slam_raw/fishbot_map_slam_raw_20261222.pgm|yaml`；预览 `preview/fishbot_map_20261222_preview.png`、校验叠图 `preview/fishbot_map_20261222_overlay.png`。
+
+重跑命令（在 `cad map/` 下）：
+
+```bash
+python3 scripts/merge_barrier_map.py --slam slam_raw/fishbot_map_slam_raw_20261222.yaml \
+  --cad maps/lane_map.yaml --out ../src/fishbot_nav2/maps/fishbot_map.pgm \
+  --res 0.02 --force-center 3.553,-0.771 --force-rot 12.40 --wall 0.10 \
+  --stamp-slam --preview preview/fishbot_map_20261222_preview.png \
+  --overlay preview/fishbot_map_20261222_overlay.png
+```
+
+本次对 `scripts/merge_barrier_map.py` 的改动：`find_rotation` 搜索范围放宽到 ±45°、挡板拟合结果长宽比 >1 时自动 +90°、
+新增 `--force-center/--force-rot`（把输出锁到指定坐标系的挡板位姿，避免每次重拟合让整张图漂移）、
+新增 `--stamp-slam/--stamp-min-area`（把新扫图挡板内 ≥25 px 的连通障碍按对齐变换盖进输出图，去掉了贴墙 1~2 px 杂点）。
+
+自检结果：输出挡板 7.307×4.296 m、墙厚 0.10 m；场地内与 CAD 逐格一致率 99.77%；图外洪泛进不了场地；
+常用目标点全部 free；长方体盖章 1 团 145 px。**注意**：CAD 场地 7.0×4.2 比挡板内空 7.207×4.196 上下各多 2 mm，
+会被墙压掉——这是实测场地与 CAD 的 2 mm 差，忽略。

@@ -7,7 +7,7 @@ import pytest
 from fishbot_bringup.charge_logic import (DONE, SEEDING, WAITING,
                                           ChargeRelocalizer, angle_diff)
 
-DOCK = (4.197, 1.285, -math.pi / 2.0)
+DOCK = (4.208, 1.278, math.radians(-77.6))
 
 
 def make(**overrides):

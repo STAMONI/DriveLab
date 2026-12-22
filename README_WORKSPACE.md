@@ -40,7 +40,13 @@ src/
     ├── fishbot_multi/peer_obstacle_cloud.py  # 对车位姿 → local_costmap 障碍点云
     ├── fishbot_multi/overtake_coordinator.py  # 超车协商状态机（/peers/overtake + /speed_limit）
     ├── config/multi_robot.yaml
-    └── README.md                          # 组网、启动、验证步骤
+    ├── README.md                          # 组网、启动、验证步骤
+└── fishbot_tasks/
+    ├── launch/tasks.launch.py             # 接驳 / 取送货 / 施工区借道 / 坡道
+    ├── fishbot_tasks/planner.py           # missions.yaml → 可执行步骤
+    ├── fishbot_tasks/mission_runner.py    # 跑步骤：nav2 + 精确停车/掉头/直行
+    ├── config/missions.yaml               # 地标、锥体障碍区、任务（现场主要改这里）
+    └── README.md                          # 四类任务、坡道限速、现场标定
 ```
 
 ## 包说明
@@ -127,6 +133,27 @@ PY
 > 有一点要记住：`points` 必须**逆时针**。CAD 导出的原始点序是顺时针（有向面积
 > −8.607 m²），直接喂进去会让 `outer`/`inner` 左右反过来（实测 outer 反而更短）。
 > 生成文件时已反转，`lane_route.py` 不做方向归一化。
+
+### `fishbot_tasks`（场馆场景任务）
+
+- Python 包，把「接驳 / 取送货 / 施工区借道 / 上下坡」做成 YAML 驱动的任务
+- `planner`：读 `config/missions.yaml`，把环线切成段落、按 `stop_at` 插停车点、
+  用 `zones` 让施工区绕行、把 `park_in_slot` 展开成「对准点 → 原地转 → 直行进位」、
+  把 `park_side` 展开成「对准点 → 转成车头朝外 → `/odom` 倒车入位 → 停 → 开出」
+- 默认 `shuttle` 是最左横车位倒车入位停 10 s；演示主任务 `lap_slot_3`：
+  从 3 号充电位起步倒出 → 外环逆时针 → 横车位接驳 10 s → 左小环岛 2 s → 坡道 →
+  长方体 5 s → 右小环岛 2 s → 回 3 号位（20 步）
+- `mission_runner`：发 `/mission/path` 看路径，走 nav2 `NavigateThroughPoses`；
+  停车、掉头、直行这类精确动作自己用 `/odom` 闭环，不依赖控制器
+- `slope_guard`：`/imu` 俯仰 → 限速；Humble 下用速度闸门
+  （`slope_gate_input`/`slope_gate_output`）把限速真正加上去；坡上给动力不走报 `STALL`
+- `construction_preview`：只算不发车，RViz 看锥体区/原路/借道三条线
+- `landmark_capture`：RViz `Publish Point` 点一下采地标，写 `landmarks_captured.yaml`
+  覆盖默认值，不动机场里带注释的 `missions.yaml`
+- 没上真车前先 `dry_run:=true` 看计划；接驳深度、锥体区、坡道阈值都要现场调
+
+完整说明（坐标系换算、四个任务的步骤、现场三个旋钮、已知限制）见
+`src/fishbot_tasks/README.md`。
 
 ## 依赖
 

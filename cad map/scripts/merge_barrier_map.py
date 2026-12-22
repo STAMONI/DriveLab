@@ -132,7 +132,32 @@ def sharpness(u: np.ndarray, v: np.ndarray, bin_w: float = 0.05) -> float:
     return float((hu**2).sum() + (hv**2).sum())
 
 
-def find_rotation(X: np.ndarray, Y: np.ndarray, lo=-25.0, hi=25.0, step=0.1) -> float:
+def label_components(mask: np.ndarray):
+    """8 连通像素标记，返回 (labels, 连通团数)。"""
+    h, w = mask.shape
+    lab = np.zeros((h, w), dtype=np.int32)
+    n = 0
+    ys, xs = np.where(mask)
+    for sy, sx in zip(ys, xs):
+        if lab[sy, sx]:
+            continue
+        n += 1
+        q = deque([(int(sy), int(sx))])
+        lab[sy, sx] = n
+        while q:
+            cy, cx = q.popleft()
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if dy == 0 and dx == 0:
+                        continue
+                    ny, nx = cy + dy, cx + dx
+                    if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not lab[ny, nx]:
+                        lab[ny, nx] = n
+                        q.append((ny, nx))
+    return lab, n
+
+
+def find_rotation(X: np.ndarray, Y: np.ndarray, lo=-45.0, hi=45.0, step=0.1) -> float:
     best = (-1.0, 0.0)
     for deg in np.arange(lo, hi + 1e-9, step):
         t = math.radians(deg)
@@ -211,6 +236,12 @@ def fit_barrier(slam: np.ndarray, res: float, ox: float, oy: float):
     u = X * math.cos(t) + Y * math.sin(t)
     v = -X * math.sin(t) + Y * math.cos(t)
     W, H, line_w, uc, vc = fit_quad(u, v)
+    if W < H:  # 保证 u 沿挡板长边（CAD 场地 7.0 m 的方向）
+        rot += 90.0
+        t = math.radians(rot)
+        u = X * math.cos(t) + Y * math.sin(t)
+        v = -X * math.sin(t) + Y * math.cos(t)
+        W, H, line_w, uc, vc = fit_quad(u, v)
     cx = uc * math.cos(t) - vc * math.sin(t)
     cy = uc * math.sin(t) + vc * math.cos(t)
     return dict(W=W, H=H, rot=rot, line_w=line_w, center=(cx, cy), u=u, v=v, uc=uc, vc=vc, X=X, Y=Y)
@@ -249,6 +280,14 @@ def main() -> None:
     ap.add_argument("--pad", type=float, default=0.10, help="挡板外侧 unknown 留白 m")
     ap.add_argument("--offset-x", type=float, default=0.0, help="场地沿挡板局部 x 方向的偏移 m")
     ap.add_argument("--offset-y", type=float, default=0.0, help="场地沿挡板局部 y 方向的偏移 m")
+    ap.add_argument("--force-center", default=None,
+                    help="输出坐标系里挡板中心强制设为 cx,cy（用来对齐到已有 map 坐标系）")
+    ap.add_argument("--force-rot", type=float, default=None,
+                    help="输出坐标系里挡板朝向强制设为 deg（用来对齐到已有 map 坐标系）")
+    ap.add_argument("--stamp-slam", action="store_true",
+                    help="把 SLAM 图里挡板内部的真实障碍（如取货长方体）按对齐变换盖进输出图")
+    ap.add_argument("--stamp-min-area", type=int, default=25,
+                    help="盖章时忽略小于这么多像素的连通团（默认 25，去贴墙杂点）")
     ap.add_argument("--preview", default=None, help="彩色预览 PNG")
     ap.add_argument("--compare", default=None, help="SLAM/CAD/融合 三联对比 PNG")
     ap.add_argument("--overlay", default=None, help="挡板点云 + 拟合框 + 场地框 的校验 PNG")
@@ -269,8 +308,15 @@ def main() -> None:
     print(f"CAD : {cad_pgm.name} {cad.shape[1]}x{cad.shape[0]} @ {cres} origin ({cox},{coy})")
 
     fit = fit_barrier(slam, sres, sox, soy)
-    W, H, rot, line_w = fit["W"], fit["H"], fit["rot"], fit["line_w"]
+    W, H, line_w = fit["W"], fit["H"], fit["line_w"]
+    fit_rot, fit_cx, fit_cy = fit["rot"], fit["center"][0], fit["center"][1]
+    rot = args.force_rot if args.force_rot is not None else fit_rot
     cx, cy = fit["center"]
+    if args.force_center:
+        cx, cy = (float(s) for s in args.force_center.split(","))
+    if args.force_rot is not None or args.force_center:
+        print(f"对齐: 扫描系挡板 中心 ({fit_cx:.3f},{fit_cy:.3f}) 旋转 {fit_rot:+.2f}° "
+              f"→ 输出系 中心 ({cx:.3f},{cy:.3f}) 旋转 {rot:+.2f}°")
     wall, pad, res = args.wall, args.pad, args.res
     inner_w, inner_h = W - wall, H - wall
     t = math.radians(rot)
@@ -344,6 +390,46 @@ def main() -> None:
     orow = np.floor((top_y - wy2) / res).astype(int)
     ok = occ_mask & (oc >= 0) & (oc < Wpx) & (orow >= 0) & (orow < Hpx)
     np.maximum.at(code, (orow[ok], oc[ok]), np.int8(2))
+
+    if args.stamp_slam:
+        ring = largest_component(slam)
+        rr, cc = np.where((slam < 100) & ~ring)
+        sel = np.zeros(len(rr), dtype=bool)
+        if len(rr):
+            Xs = sox + cc * sres
+            Ys = soy + (slam.shape[0] - 1 - rr) * sres
+            dxs, dys = Xs - fit_cx, Ys - fit_cy
+            t0 = math.radians(fit_rot)
+            uu = dxs * math.cos(t0) + dys * math.sin(t0)
+            vv = -dxs * math.sin(t0) + dys * math.cos(t0)
+            sel = (np.abs(uu) < W / 2 - wall / 2 - 0.02) & (np.abs(vv) < H / 2 - wall / 2 - 0.02)
+        if int(sel.sum()):
+            m = np.zeros(slam.shape, dtype=bool)
+            m[rr[sel], cc[sel]] = True
+            lab_s, n_s = label_components(m)
+            kept = 0
+            newsel = np.zeros(len(rr), dtype=bool)
+            for cid in range(1, n_s + 1):
+                comp = lab_s[rr, cc] == cid
+                if int(comp.sum()) >= args.stamp_min_area:
+                    newsel |= comp
+                    kept += 1
+            sel = sel & newsel
+            if kept:
+                print(f"\n盖章 SLAM 内部障碍: {kept} 个连通团, 扫描 {int(sel.sum())} px")
+                dth = math.radians(rot - fit_rot)
+                wxs = cx + dxs[sel] * math.cos(dth) - dys[sel] * math.sin(dth)
+                wys = cy + dxs[sel] * math.sin(dth) + dys[sel] * math.cos(dth)
+                c2 = np.floor((wxs - ox) / res).astype(int)
+                r2 = np.floor((top_y - wys) / res).astype(int)
+                ok2 = (c2 >= 0) & (c2 < Wpx) & (r2 >= 0) & (r2 < Hpx)
+                np.maximum.at(code, (r2[ok2], c2[ok2]), np.int8(2))
+                print(f"  输出 {int(ok2.sum())} px, 输出系 bbox "
+                      f"x {wxs.min():.2f}..{wxs.max():.2f} y {wys.min():.2f}..{wys.max():.2f}")
+            else:
+                print("\nSLAM 内部障碍都小于 --stamp-min-area，不盖章")
+        else:
+            print("\nSLAM 挡板内部没有额外障碍可盖章")
 
     code[band] = 2   # 最后画墙，覆盖一切
     out = np.where(code < 0, UNK, np.where(code == 0, FREE, np.where(code == 1, UNK, OCC))).astype(np.uint8)
