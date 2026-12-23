@@ -1108,6 +1108,69 @@ class SimEduHandler(http.server.BaseHTTPRequestHandler):
             with REAL_CARS_LOCK:
                 self._send_json(200, {"ok": True, "calibration": {k: dict(v) for k, v in REAL_CAR_OFFSETS.items()}})
             return
+        if parsed.path == "/api/map":
+            try:
+                conn = http.client.HTTPConnection(UPSTREAM_HOST, UPSTREAM_PORT, timeout=1.5)
+                conn.request("GET", self.path)
+                resp = conn.getresponse()
+                if resp.status == 200:
+                    raw = resp.read()
+                    conn.close()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    self.wfile.write(raw)
+                    return
+                conn.close()
+            except Exception:
+                pass
+            cache_fp = os.path.join(WEB_DIR, "yifu_map", "yifu_map_cache.json")
+            if os.path.isfile(cache_fp):
+                with open(cache_fp, "rb") as f:
+                    raw = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(raw)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(raw)
+                return
+            self._send_json(503, {"ok": False, "error": "map unavailable"})
+            return
+        if parsed.path == "/api/status":
+            try:
+                conn = http.client.HTTPConnection(UPSTREAM_HOST, UPSTREAM_PORT, timeout=1.5)
+                conn.request("GET", self.path)
+                resp = conn.getresponse()
+                if resp.status == 200:
+                    raw = resp.read()
+                    conn.close()
+                    try:
+                        raw = json.dumps(_sanitize_obj(json.loads(raw.decode("utf-8", errors="replace"))), ensure_ascii=False).encode("utf-8")
+                    except Exception:
+                        pass
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    self.wfile.write(raw)
+                    return
+                conn.close()
+            except Exception:
+                pass
+            self._send_json(200, {
+                "ok": True,
+                "standalone": True,
+                "overall": "ok",
+                "scene": "YifuHall_Track_10x",
+                "runtime": {"mode": "standalone", "map": {"name": "YifuHall_Track_10x"}},
+                "carla": {"rpc_ok": False, "container_running": False},
+                "checks": [],
+            })
+            return
         if parsed.path == "/camera":
             qs = urllib.parse.parse_qs(parsed.query)
             src = (qs.get("src") or [""])[0]
@@ -1325,14 +1388,22 @@ class SimEduHandler(http.server.BaseHTTPRequestHandler):
 
 
 def main() -> None:
+    global UPSTREAM_HOST, UPSTREAM_PORT
     parser = argparse.ArgumentParser(description="Simulation Testing & Teaching Platform (:8099)")
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8099)
+    parser.add_argument("--upstream-host", default=UPSTREAM_HOST, help="可选：CARLA/地图后端主机（默认 127.0.0.1，离线时自动使用本地地图缓存）")
+    parser.add_argument("--upstream-port", type=int, default=UPSTREAM_PORT, help="可选：上游桥接端口（默认 8090）")
+    parser.add_argument("--demo", action="store_true", help="启动后自动开启三机模拟演示")
     args = parser.parse_args()
+    UPSTREAM_HOST = args.upstream_host
+    UPSTREAM_PORT = args.upstream_port
+    if args.demo:
+        _set_real_car_demo(True)
 
     http.server.ThreadingHTTPServer.allow_reuse_address = True
     with http.server.ThreadingHTTPServer((args.host, args.port), SimEduHandler) as httpd:
-        print(f"[仿真测试教学平台] Serving {WEB_DIR} on http://127.0.0.1:{args.port}/ (CARLA 1.0 x DriveCore bridge -> :{UPSTREAM_PORT})")
+        print(f"[仿真测试教学平台] Serving {WEB_DIR} on http://127.0.0.1:{args.port}/ (upstream -> {UPSTREAM_HOST}:{UPSTREAM_PORT}, offline map cache enabled)")
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:

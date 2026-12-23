@@ -28,25 +28,38 @@ sim_edu_platform/
 
 ## 快速启动
 
-### 1. 仅启动展示网站（无需 CARLA 即可独立演示）
+### 1. 本地独立离线运行（无需服务器、无需 Docker/CARLA）
+
+在任意 **Windows / Mac / Linux** 电脑上（只需 Python 3，零第三方依赖）：
 
 ```bash
-python3 server.py --port 8099
+cd sim_edu_platform
+python3 server.py --port 8099 --demo
 ```
 
-打开浏览器访问 `http://<主机IP>:8099`：
-- **展示台**：逸夫楼 2D 地图 + 三机定位与指令控制 + 实车连接与坐标对齐（可一键开启三机模拟演示）；
+打开浏览器访问 `http://127.0.0.1:8099` 即可直接体验以下全部功能（后端内置 `yifu_map/yifu_map_cache.json` 离线兜底）：
+- **展示台**：完整逸夫楼 2D 高精地图 + 三台实车实时定位/指令控制/模拟演示 + 在线坐标对齐；
 - **机械鸭展示**（`/duck`）：3D 机械鸭数字孪生、5 套编排演示流程、单个动作/表情、按键遥控与 R17 双摇杆手柄、豆包 AI 语音；
 - **监测站**（`/monitor`）：ROS 车、RC 车、机械鸭三机实时运行参数与指令执行反馈表；
 - **技术文档**（`/docs`）：自动驾驶全栈技术链路、各模块原理与多机接入协议说明。
 
-### 2. 完整展厅模式（含 CARLA 1.0 三维俯视实景）
+### 2. 查看 CARLA 三维俯视实景（需连接到仿真服务器）
 
-```bash
-bash start_exhibition.sh --demo     # 一键拉起全部服务并开启三机模拟演示
-bash start_exhibition.sh status     # 查看所有服务健康状态
-bash start_exhibition.sh restart-cam # 仅秒级重启 3D 俯视相机 (:18085)
-```
+> **说明**：右上角「三维实景」中的 **CARLA 1.0 高空俯视画面** 依赖显卡服务器上的 CARLA 仿真引擎与 `:18085` 俯视相机流，本地笔记本独立运行时不会显示 CARLA 3D 画面（但点击右上角 **`鸭子视角`** 仍可在局域网直连机械鸭头部 WebRTC 摄像头）。
+
+如需查看完整的 **CARLA 3D 俯视实景**：
+- **方式 A（局域网直连服务器，推荐）**：在服务器上启动完整展厅服务后，浏览器直接访问 `http://<服务器IP>:8099`；
+- **方式 B（跨网段 / 校外通过 SSH 端口转发）**：
+  ```bash
+  ssh -N -L 8099:127.0.0.1:8099 <用户名>@<服务器IP>
+  ```
+  然后本地浏览器访问 `http://127.0.0.1:8099`。
+- **服务器端一键启动命令**：
+  ```bash
+  bash start_exhibition.sh --demo      # 一键拉起全部服务（含 CARLA 1.0 + 3D 相机 + 演示模式）
+  bash start_exhibition.sh status      # 查看所有服务健康状态
+  bash start_exhibition.sh restart-cam # 仅秒级重启 3D 俯视相机 (:18085)
+  ```
 
 ## 三台实车接入方法
 
