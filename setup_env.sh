@@ -24,5 +24,10 @@ else
 fi
 unset _WS_DIR
 
+# Wayland 下强制 Qt 走 XWayland，避免 rviz2 闪屏与点击坐标偏移
+if [ "${XDG_SESSION_TYPE:-}" = "wayland" ] && [ -z "${QT_QPA_PLATFORM:-}" ]; then
+    export QT_QPA_PLATFORM=xcb
+fi
+
 echo "ROS 环境已加载: ${ROS_DISTRO} + $(dirname "$(dirname "$(command -v ros2)")")/../.."
 echo "  ros2 pkg prefix fishbot_nav2 -> $(ros2 pkg prefix fishbot_nav2 2>/dev/null || echo '<未找到>')"

@@ -1,0 +1,36 @@
+{
+  "original_points": 222,
+  "optimized_points": 220,
+  "removed_dwell_events": 5,
+  "remaining_events": [
+    "traffic_light",
+    "traffic_light"
+  ],
+  "removed_point_indices": [
+    204,
+    208
+  ],
+  "max_smoothing_displacement_m": 0.01,
+  "original_backup": "demo_teach/backups/20261223_145625/route_1.json",
+  "first_run": "通过第一处红绿灯，弯道侧墙触发停车；修正足迹检测并增加原地转向恢复后从原始索引74续跑。",
+  "speech": "本机libespeak-ng普通话，固定事件播报",
+  "vision": "豆包实时相机识别",
+  "dialogue": "Seeduplex会话建立，当前麦克风静音",
+  "cloud_tts": "403 resource not granted",
+  "recovery_validation": "原地转向实测：从yaw=-0.2058到-0.5310rad，约18.6度，平移约0.006m；完成后继续巡航。",
+  "offline_tests": 10,
+  "parking_detection": "预测路径在本段停车位置截止，保留实际足迹和雷达过期停车；连续0.8秒无障碍后再恢复。",
+  "final_result": {
+    "segmented_demo_completed": true,
+    "continuous_final_version_lap_verified": false,
+    "final_pose": [
+      -1.8871591235841192,
+      -2.544473211239575,
+      -2.661241996471545
+    ],
+    "endpoint_error_m": 0.09967825097419061,
+    "yaw_error_deg": 1.337397883228769,
+    "stopped_odometry_verified": true,
+    "traffic_lights_passed": 2
+  }
+}

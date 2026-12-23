@@ -20,7 +20,7 @@ from launch_ros.parameter_descriptions import ParameterValue
 #   ② ros2 launch fishbot_nav2 fishbot_navigation.launch.py \
 #        map:="$PWD/src/fishbot_nav2/maps/fishbot_map.yaml"
 # install 下的 maps/ 与 params/ 都是指向 src 的软链接，改 src 里的文件立即生效。
-map_file_name = 'fishbot_map.yaml'
+map_file_name = 'slam_clean_map.yaml'
 
 def generate_launch_description():
     # 1. 定义包名和路径

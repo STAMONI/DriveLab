@@ -11,6 +11,7 @@ from rclpy.qos import (DurabilityPolicy, HistoryPolicy, QoSProfile,
 from builtin_interfaces.msg import Time
 from geometry_msgs.msg import PoseWithCovarianceStamped
 from fishbot_msgs.msg import PeerPose, PeerPoseArray
+from tf2_ros import Buffer, TransformListener
 
 
 def peer_qos(depth: int = 1) -> QoSProfile:
@@ -38,15 +39,19 @@ class PoseBroadcaster(Node):
         self.declare_parameter('self_pose_topic', '/amcl_pose')
         self.declare_parameter('peers_topic', '/peers/poses')
         self.declare_parameter('map_frame', 'map')
+        self.declare_parameter('base_frame', 'base_link')
         # 超过这个时间没收到新的 /amcl_pose 就不再广播（避免别人看到过期位姿）
         self.declare_parameter('stale_timeout', 0.5)
+        self.declare_parameter('use_tf_fallback', True)
 
         self.robot_id = str(self.get_parameter('robot_id').value)
         self.rate_hz = float(self.get_parameter('rate_hz').value)
         self.self_pose_topic = str(self.get_parameter('self_pose_topic').value)
         self.peers_topic = str(self.get_parameter('peers_topic').value)
         self.map_frame = str(self.get_parameter('map_frame').value)
+        self.base_frame = str(self.get_parameter('base_frame').value)
         self.stale_timeout = float(self.get_parameter('stale_timeout').value)
+        self.use_tf_fallback = bool(self.get_parameter('use_tf_fallback').value)
 
         if not self.robot_id:
             raise ValueError('robot_id 不能为空，两台车必须用不同的 robot_id')
@@ -61,11 +66,20 @@ class PoseBroadcaster(Node):
         self._waiting_logged = False
         self._stale_warned = False
 
+        self._tf_buffer = Buffer() if self.use_tf_fallback else None
+        self._tf_listener = TransformListener(self._tf_buffer, self) if self._tf_buffer else None
+
         # ---- 接口 ----
-        # AMCL 默认是 reliable 发布，订阅端保持 reliable 即可
+        # AMCL 发布 /amcl_pose 为 RELIABLE + TRANSIENT_LOCAL，保持一致以免后启动收不到首帧
+        amcl_qos = QoSProfile(
+            depth=1,
+            history=HistoryPolicy.KEEP_LAST,
+            reliability=ReliabilityPolicy.RELIABLE,
+            durability=DurabilityPolicy.TRANSIENT_LOCAL,
+        )
         self.create_subscription(
             PoseWithCovarianceStamped, self.self_pose_topic,
-            self.on_self_pose, 10)
+            self.on_self_pose, amcl_qos)
         self.publisher = self.create_publisher(
             PeerPoseArray, self.peers_topic, peer_qos(1))
         self.timer = self.create_timer(1.0 / self.rate_hz, self.tick)
@@ -83,27 +97,60 @@ class PoseBroadcaster(Node):
             self.get_logger().info(
                 f'已收到本车定位（frame={msg.header.frame_id}），开始向 {self.peers_topic} 广播')
 
+    def _lookup_tf_pose(self):
+        if self._tf_buffer is None:
+            return None
+        try:
+            tf = self._tf_buffer.lookup_transform(
+                self.map_frame, self.base_frame, rclpy.time.Time())
+        except Exception:  # noqa: BLE001
+            return None
+        msg = PoseWithCovarianceStamped()
+        msg.header.stamp = tf.header.stamp
+        msg.header.frame_id = self.map_frame
+        msg.pose.pose.position.x = tf.transform.translation.x
+        msg.pose.pose.position.y = tf.transform.translation.y
+        msg.pose.pose.position.z = tf.transform.translation.z
+        msg.pose.pose.orientation = tf.transform.rotation
+        return msg
+
     # ------------------------------------------------------------------
     def tick(self):
         """按固定频率发一条只包含自己的 PeerPoseArray。"""
-        if self._pose is None:
-            self._log_waiting()
-            return
+        now_ns = self.get_clock().now().nanoseconds
+        pose_msg = None
+        seen_ns = now_ns
 
-        age = (self.get_clock().now().nanoseconds - self._pose_recv_ns) / 1e9
-        if age > self.stale_timeout:
-            self._log_stale(age)
+        if self._pose is not None:
+            age = (now_ns - self._pose_recv_ns) / 1e9
+            if age <= self.stale_timeout:
+                pose_msg = self._pose
+                seen_ns = self._pose_recv_ns
+
+        if pose_msg is None and self.use_tf_fallback:
+            pose_msg = self._lookup_tf_pose()
+            if pose_msg is not None and not self._waiting_logged:
+                self._waiting_logged = True
+                self.get_logger().info(
+                    f'已通过 TF ({self.map_frame}->{self.base_frame}) 获取本车位姿，开始向 {self.peers_topic} 广播')
+
+        if pose_msg is None:
+            if self._pose is None:
+                self._log_waiting()
+            else:
+                age = (now_ns - self._pose_recv_ns) / 1e9
+                self._log_stale(age)
             return
         self._stale_warned = False
 
         now = self.get_clock().now().to_msg()
         peer = PeerPose()
         peer.robot_id = self.robot_id
-        peer.pose = self._pose
+        peer.pose = pose_msg
         # 兼容：AMCL 有时 frame_id 为空，统一填成 map
         if not peer.pose.header.frame_id:
             peer.pose.header.frame_id = self.map_frame
-        peer.last_seen = self._stamp_from_ns(self._pose_recv_ns)
+        peer.last_seen = self._stamp_from_ns(seen_ns)
         peer.header.stamp = now
         peer.header.frame_id = self.map_frame
 

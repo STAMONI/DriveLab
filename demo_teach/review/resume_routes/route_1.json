@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "created_at": "2026-12-23 14:40:33",
+  "pose_source": "tf",
+  "dist_step": 0.12,
+  "angle_step_deg": 10.0,
+  "points": [
+    {
+      "x": -1.9401,
+      "y": -2.5399,
+      "yaw": -3.0516,
+      "reverse": true,
+      "t": 155.7
+    },
+    {
+      "x": -1.8504,
+      "y": -2.533,
+      "yaw": -2.8551,
+      "reverse": true,
+      "t": 157.15
+    },
+    {
+      "x": -1.8545,
+      "y": -2.5333,
+      "yaw": -2.669,
+      "reverse": false,
+      "t": 157.4
+    },
+    {
+      "x": -1.9684,
+      "y": -2.5919,
+      "yaw": -2.6852,
+      "reverse": false,
+      "t": 158.85
+    },
+    {
+      "x": -2.0733,
+      "y": -2.6443,
+      "yaw": -2.6884,
+      "reverse": false,
+      "t": 159.3
+    },
+    {
+      "x": -2.128,
+      "y": -2.6752,
+      "yaw": -2.8758,
+      "reverse": false,
+      "t": 161.5
+    },
+    {
+      "x": -2.1389,
+      "y": -2.6827,
+      "yaw": -2.701,
+      "reverse": false,
+      "t": 162.35
+    },
+    {
+      "x": -2.0216,
+      "y": -2.6151,
+      "yaw": -2.6144,
+      "reverse": true,
+      "t": 163.55
+    },
+    {
+      "x": -1.9122,
+      "y": -2.5591,
+      "yaw": -2.6341,
+      "reverse": true,
+      "t": 164.05
+    },
+    {
+      "x": -1.8015,
+      "y": -2.4935,
+      "yaw": -2.6379,
+      "reverse": true,
+      "t": 164.6
+    }
+  ],
+  "events": [],
+  "optimization": {
+    "removed_original_point_indices": [
+      204,
+      208
+    ],
+    "removed_dwell_events": 5,
+    "max_smoothing_displacement_m": 0.01,
+    "note": "保留真实倒车入位，仅清除1至3cm微调；本次仅演示两处红绿灯。"
+  },
+  "resume_original_index": 210
+}

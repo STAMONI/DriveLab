@@ -10,3 +10,6 @@ ai2wav.sh
 generate_tts_wav.py
 send_wav_to_fishbot.py
 tts_direct_to_fishbot.py
+
+# 本地密钥配置（不要提交）
+demo_teach/doubao_config.env

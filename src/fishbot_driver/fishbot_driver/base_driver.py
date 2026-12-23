@@ -179,6 +179,33 @@ class FishBotBaseDriver(Node):
         self.robot_proto.odometry.callback = self.odometry_callback
         self.robot_proto.robot_config.callback = self.robot_config_callback
 
+        self.declare_parameter("scan_mask_enabled", True)
+        self.declare_parameter("scan_mask_min_deg", 46.0)
+        self.declare_parameter("scan_mask_max_deg", 122.0)
+        self.declare_parameter("scan_mask_max_range", 0.32)
+        self.declare_parameter("cable_mask_enabled", True)
+        self.declare_parameter("cable_mask_min_deg", -19.0)
+        self.declare_parameter("cable_mask_max_deg", -9.0)
+        self.declare_parameter("cable_mask_max_range", 0.20)
+        self.scan_mask_enabled = bool(self.get_parameter("scan_mask_enabled").value)
+        self.scan_mask_min_deg = float(self.get_parameter("scan_mask_min_deg").value)
+        self.scan_mask_max_deg = float(self.get_parameter("scan_mask_max_deg").value)
+        self.scan_mask_max_range = float(self.get_parameter("scan_mask_max_range").value)
+        self.cable_mask_enabled = bool(self.get_parameter("cable_mask_enabled").value)
+        self.cable_mask_min_deg = float(self.get_parameter("cable_mask_min_deg").value)
+        self.cable_mask_max_deg = float(self.get_parameter("cable_mask_max_deg").value)
+        self.cable_mask_max_range = float(self.get_parameter("cable_mask_max_range").value)
+        if self.scan_mask_enabled:
+            self.get_logger().info(
+                f"已启用雷达尾部遮挡滤波: laser_link [{self.scan_mask_min_deg:.1f}°, "
+                f"{self.scan_mask_max_deg:.1f}°], r <= {self.scan_mask_max_range:.2f}m"
+            )
+        if self.cable_mask_enabled:
+            self.get_logger().info(
+                f"已启用雷达走线遮挡滤波: laser_link [{self.cable_mask_min_deg:.1f}°, "
+                f"{self.cable_mask_max_deg:.1f}°], r <= {self.cable_mask_max_range:.2f}m"
+            )
+
         self._declare_robot_config_parameters()
         self.add_on_set_parameters_callback(self._robot_config_parameter_callback)
 
@@ -297,6 +324,27 @@ class FishBotBaseDriver(Node):
 
         intensities = list(laser_data["intensities"])[: laser_data["_intensities_size"]]
         msg.intensities = list(reversed([float(value) for value in intensities]))
+
+        if (self.scan_mask_enabled or self.cable_mask_enabled) and msg.angle_increment > 0.0:
+            n_int = len(msg.intensities)
+            for idx, r in enumerate(msg.ranges):
+                if r <= 0.0:
+                    continue
+                ang_deg = math.degrees(msg.angle_min + idx * msg.angle_increment)
+                hit_screen = (
+                    self.scan_mask_enabled
+                    and r <= self.scan_mask_max_range
+                    and self.scan_mask_min_deg <= ang_deg <= self.scan_mask_max_deg
+                )
+                hit_cable = (
+                    self.cable_mask_enabled
+                    and r <= self.cable_mask_max_range
+                    and self.cable_mask_min_deg <= ang_deg <= self.cable_mask_max_deg
+                )
+                if hit_screen or hit_cable:
+                    msg.ranges[idx] = 0.0
+                    if idx < n_int:
+                        msg.intensities[idx] = 0.0
 
         self.laser_pub.publish(msg)
         return 0

@@ -1,0 +1,599 @@
+{
+  "completed": false,
+  "reason": "人工中止",
+  "elapsed": 230.07853452000018,
+  "trace": [
+    {
+      "elapsed": 5.02,
+      "state": "announcing",
+      "pose": [
+        -4.562154953460357,
+        -2.39828942770066,
+        -0.20575201557261477
+      ],
+      "route_idx": 0,
+      "segment_i": 0,
+      "event_i": 0,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 10.03,
+      "state": "announcing",
+      "pose": [
+        -4.562154953460357,
+        -2.39828942770066,
+        -0.20575201557261477
+      ],
+      "route_idx": 0,
+      "segment_i": 0,
+      "event_i": 0,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 15.03,
+      "state": "announcing",
+      "pose": [
+        -4.567337875359893,
+        -2.3956431483630722,
+        -0.5309999553073942
+      ],
+      "route_idx": 0,
+      "segment_i": 0,
+      "event_i": 0,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 20.04,
+      "state": "drive",
+      "pose": [
+        -4.369478066736245,
+        -2.500815660556011,
+        -0.6165594643943704
+      ],
+      "route_idx": 0,
+      "segment_i": 2,
+      "event_i": 0,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 25.04,
+      "state": "drive",
+      "pose": [
+        -3.9875438610897853,
+        -2.9099635357516225,
+        -0.8909482705561045
+      ],
+      "route_idx": 0,
+      "segment_i": 8,
+      "event_i": 0,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 30.04,
+      "state": "drive",
+      "pose": [
+        -3.752405714513894,
+        -3.3529018573118856,
+        -1.4167807518358788
+      ],
+      "route_idx": 0,
+      "segment_i": 13,
+      "event_i": 0,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 35.06,
+      "state": "drive",
+      "pose": [
+        -3.961200751684651,
+        -3.7617165615864314,
+        -2.3299727266530725
+      ],
+      "route_idx": 0,
+      "segment_i": 19,
+      "event_i": 0,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 40.08,
+      "state": "drive",
+      "pose": [
+        -4.368221334858674,
+        -4.1175463082085635,
+        -2.3716930722325404
+      ],
+      "route_idx": 0,
+      "segment_i": 24,
+      "event_i": 0,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 45.09,
+      "state": "drive",
+      "pose": [
+        -4.596216211394875,
+        -4.588347321735875,
+        -1.5441960340933312
+      ],
+      "route_idx": 0,
+      "segment_i": 30,
+      "event_i": 0,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 50.11,
+      "state": "drive",
+      "pose": [
+        -4.405567026748403,
+        -5.153547213206875,
+        -1.0606939970580531
+      ],
+      "route_idx": 0,
+      "segment_i": 35,
+      "event_i": 0,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 55.11,
+      "state": "drive",
+      "pose": [
+        -4.058428185071573,
+        -5.598074028865844,
+        -0.8098659235091972
+      ],
+      "route_idx": 0,
+      "segment_i": 40,
+      "event_i": 0,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 60.14,
+      "state": "drive",
+      "pose": [
+        -3.633430639997445,
+        -5.983075672084207,
+        -0.6655999462457232
+      ],
+      "route_idx": 0,
+      "segment_i": 44,
+      "event_i": 0,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 65.14,
+      "state": "drive",
+      "pose": [
+        -3.1106732962284678,
+        -6.197526750891676,
+        0.001449662561006453
+      ],
+      "route_idx": 0,
+      "segment_i": 50,
+      "event_i": 0,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 70.14,
+      "state": "drive",
+      "pose": [
+        -2.591353890154096,
+        -6.025173701561306,
+        0.5631291747085732
+      ],
+      "route_idx": 0,
+      "segment_i": 55,
+      "event_i": 0,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 75.14,
+      "state": "announcing",
+      "pose": [
+        -2.4868459832907286,
+        -5.946181952334773,
+        0.6100084252626913
+      ],
+      "route_idx": 0,
+      "segment_i": 56,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 80.19,
+      "state": "light",
+      "pose": [
+        -2.4868459832907277,
+        -5.946181952334773,
+        0.6100084252626913
+      ],
+      "route_idx": 0,
+      "segment_i": 56,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 85.24,
+      "state": "light",
+      "pose": [
+        -2.4868459832907286,
+        -5.946181952334772,
+        0.6100084252626913
+      ],
+      "route_idx": 0,
+      "segment_i": 56,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 90.75,
+      "state": "light",
+      "pose": [
+        -2.4868459832907286,
+        -5.946181952334773,
+        0.6100084252626913
+      ],
+      "route_idx": 0,
+      "segment_i": 56,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 95.93,
+      "state": "light",
+      "pose": [
+        -2.4868459832907286,
+        -5.946181952334773,
+        0.6100084252626913
+      ],
+      "route_idx": 0,
+      "segment_i": 56,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 101.12,
+      "state": "light",
+      "pose": [
+        -2.4868459832907277,
+        -5.946181952334773,
+        0.6100084252626913
+      ],
+      "route_idx": 0,
+      "segment_i": 56,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 106.16,
+      "state": "announcing",
+      "pose": [
+        -2.4868459832907286,
+        -5.946181952334773,
+        0.6100084252626913
+      ],
+      "route_idx": 0,
+      "segment_i": 56,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 111.19,
+      "state": "drive",
+      "pose": [
+        -2.46654058136906,
+        -5.932272487006382,
+        0.5916480700965877
+      ],
+      "route_idx": 0,
+      "segment_i": 56,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 116.19,
+      "state": "drive",
+      "pose": [
+        -1.9945031963872781,
+        -5.613620468307455,
+        0.6417499095398346
+      ],
+      "route_idx": 0,
+      "segment_i": 61,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 121.19,
+      "state": "drive",
+      "pose": [
+        -1.554101595286685,
+        -5.281437654235762,
+        0.6767231785022743
+      ],
+      "route_idx": 0,
+      "segment_i": 65,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 126.21,
+      "state": "drive",
+      "pose": [
+        -1.1438638750629195,
+        -4.826598909447383,
+        1.0682847551661314
+      ],
+      "route_idx": 0,
+      "segment_i": 70,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 131.22,
+      "state": "drive",
+      "pose": [
+        -1.0580027800571257,
+        -4.287947394701767,
+        1.7801226087591817
+      ],
+      "route_idx": 0,
+      "segment_i": 75,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 136.24,
+      "state": "drive",
+      "pose": [
+        -1.3068216231015213,
+        -3.7811565713884523,
+        2.1371328926463957
+      ],
+      "route_idx": 0,
+      "segment_i": 80,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 141.24,
+      "state": "drive",
+      "pose": [
+        -1.6130472874534014,
+        -3.294524490865083,
+        2.1460731650023948
+      ],
+      "route_idx": 0,
+      "segment_i": 84,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 146.24,
+      "state": "drive",
+      "pose": [
+        -1.9794927758074365,
+        -2.84686081566146,
+        2.2922861641923853
+      ],
+      "route_idx": 0,
+      "segment_i": 89,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 151.26,
+      "state": "announcing",
+      "pose": [
+        -2.3094102776146777,
+        -2.5070717084422287,
+        2.422721919268483
+      ],
+      "route_idx": 0,
+      "segment_i": 91,
+      "event_i": 1,
+      "obstacle_wait": true
+    },
+    {
+      "elapsed": 156.26,
+      "state": "announcing",
+      "pose": [
+        -2.3094102776146777,
+        -2.5070717084422287,
+        2.422721919268483
+      ],
+      "route_idx": 0,
+      "segment_i": 93,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 161.29,
+      "state": "announcing",
+      "pose": [
+        -2.5046641262312477,
+        -2.4100997662633423,
+        2.9061692720445116
+      ],
+      "route_idx": 98,
+      "segment_i": 0,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 166.32,
+      "state": "drive",
+      "pose": [
+        -2.4110016425228102,
+        -2.430025048035767,
+        2.9408973763088215
+      ],
+      "route_idx": 98,
+      "segment_i": 2,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 171.33,
+      "state": "drive",
+      "pose": [
+        -2.1631283638625294,
+        -2.4913149636415,
+        2.8563421267978035
+      ],
+      "route_idx": 98,
+      "segment_i": 5,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 176.38,
+      "state": "announcing",
+      "pose": [
+        -1.9980131036968285,
+        -2.519743894305493,
+        3.083567888378838
+      ],
+      "route_idx": 98,
+      "segment_i": 7,
+      "event_i": 1,
+      "obstacle_wait": true
+    },
+    {
+      "elapsed": 181.38,
+      "state": "announcing",
+      "pose": [
+        -1.998013103696829,
+        -2.519743894305493,
+        3.083567888378838
+      ],
+      "route_idx": 98,
+      "segment_i": 7,
+      "event_i": 1,
+      "obstacle_wait": false
+    },
+    {
+      "elapsed": 186.4,
+      "state": "announcing",
+      "pose": [
+        -1.9593224513060723,
+        -2.52265017772911,
+        3.0620918239478474
+      ],
+      "route_idx": 98,
+      "segment_i": 7,
+      "event_i": 1,
+      "obstacle_wait": true
+    },
+    {
+      "elapsed": 191.4,
+      "state": "announcing",
+      "pose": [
+        -1.9575662826832607,
+        -2.522794979261951,
+        3.058241327173799
+      ],
+      "route_idx": 98,
+      "segment_i": 7,
+      "event_i": 1,
+      "obstacle_wait": true
+    },
+    {
+      "elapsed": 196.43,
+      "state": "drive",
+      "pose": [
+        -1.9575662826832607,
+        -2.522794979261951,
+        3.058241327173799
+      ],
+      "route_idx": 98,
+      "segment_i": 7,
+      "event_i": 1,
+      "obstacle_wait": true
+    },
+    {
+      "elapsed": 201.43,
+      "state": "drive",
+      "pose": [
+        -1.9575662826832607,
+        -2.522794979261951,
+        3.058241327173799
+      ],
+      "route_idx": 98,
+      "segment_i": 7,
+      "event_i": 1,
+      "obstacle_wait": true
+    },
+    {
+      "elapsed": 206.43,
+      "state": "drive",
+      "pose": [
+        -1.9575662826832607,
+        -2.522794979261951,
+        3.058241327173799
+      ],
+      "route_idx": 98,
+      "segment_i": 7,
+      "event_i": 1,
+      "obstacle_wait": true
+    },
+    {
+      "elapsed": 211.46,
+      "state": "drive",
+      "pose": [
+        -1.9575662826832607,
+        -2.522794979261951,
+        3.058241327173799
+      ],
+      "route_idx": 98,
+      "segment_i": 7,
+      "event_i": 1,
+      "obstacle_wait": true
+    },
+    {
+      "elapsed": 216.48,
+      "state": "drive",
+      "pose": [
+        -1.9575662826832607,
+        -2.522794979261951,
+        3.058241327173799
+      ],
+      "route_idx": 98,
+      "segment_i": 7,
+      "event_i": 1,
+      "obstacle_wait": true
+    },
+    {
+      "elapsed": 221.49,
+      "state": "drive",
+      "pose": [
+        -1.9575662826832607,
+        -2.522794979261951,
+        3.058241327173799
+      ],
+      "route_idx": 98,
+      "segment_i": 7,
+      "event_i": 1,
+      "obstacle_wait": true
+    },
+    {
+      "elapsed": 226.51,
+      "state": "drive",
+      "pose": [
+        -1.9575662826832612,
+        -2.522794979261951,
+        3.058241327173799
+      ],
+      "route_idx": 98,
+      "segment_i": 7,
+      "event_i": 1,
+      "obstacle_wait": true
+    }
+  ],
+  "final_pose": [
+    -1.9575662826832607,
+    -2.522794979261951,
+    3.058241327173799
+  ],
+  "events_consumed": 1,
+  "routes_dir": "demo_teach/review/resume_routes"
+}

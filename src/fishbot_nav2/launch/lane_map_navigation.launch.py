@@ -25,14 +25,14 @@ from launch.substitutions import LaunchConfiguration
 
 def generate_launch_description():
     pkg_share = get_package_share_directory('fishbot_nav2')
-    map_yaml = os.path.join(pkg_share, 'maps', 'fishbot_map.yaml')
+    map_yaml = os.path.join(pkg_share, 'maps', 'slam_clean_map.yaml')
 
     use_sim_time = LaunchConfiguration('use_sim_time', default='False')
     rviz = LaunchConfiguration('rviz', default='true')
-    # 初始位姿（RViz 里 2D Pose Estimate 等价参数），缺省由 AMCL 用默认
-    initial_x = LaunchConfiguration('initial_x', default='')
-    initial_y = LaunchConfiguration('initial_y', default='')
-    initial_yaw = LaunchConfiguration('initial_yaw', default='')
+    # 初始位姿（RViz 里 2D Pose Estimate 等价参数），默认固定在起点车位
+    initial_x = LaunchConfiguration('initial_x', default='-1.762')
+    initial_y = LaunchConfiguration('initial_y', default='-2.474')
+    initial_yaw = LaunchConfiguration('initial_yaw', default='-2.247')
 
     return LaunchDescription([
         DeclareLaunchArgument(
@@ -42,14 +42,14 @@ def generate_launch_description():
             'rviz', default_value='true',
             description='是否随导航启动 RViz'),
         DeclareLaunchArgument(
-            'initial_x', default_value='',
-            description='AMCL 初始位姿 x（米）；留空则由 RViz 给 2D Pose Estimate'),
+            'initial_x', default_value='-1.762',
+            description='AMCL 初始位姿 x（米），默认固定起点车位'),
         DeclareLaunchArgument(
-            'initial_y', default_value='',
-            description='AMCL 初始位姿 y（米）'),
+            'initial_y', default_value='-2.474',
+            description='AMCL 初始位姿 y（米），默认固定起点车位'),
         DeclareLaunchArgument(
-            'initial_yaw', default_value='',
-            description='AMCL 初始位姿 yaw（弧度）'),
+            'initial_yaw', default_value='-2.247',
+            description='AMCL 初始位姿 yaw（弧度），默认固定起点车位'),
 
         # 主导航：map_server + amcl + Nav2 全套 + tf_pub + rviz
         IncludeLaunchDescription(
