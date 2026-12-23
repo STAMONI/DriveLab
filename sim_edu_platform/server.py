@@ -438,6 +438,9 @@ ROS_LINK_CFG = {
     "last_ok_ts": 0.0,
     "task_label": "",
     "route": "",
+    "route_idx": 0,
+    "route_total": 0,
+    "cycle": 0,
 }
 
 
@@ -462,23 +465,23 @@ def _forward_cmd_to_ros_car(cmd: dict):
             return resp.read()
 
     try:
-        if act == "estop":
+        if act in ("estop", "stop"):
             _post("/api/task", {"cmd": "stop"})
             _post("/api/cmd_vel", {"v": 0.0, "w": 0.0})
-            st = "急停"
-        elif act == "stop":
+            st = "急停" if act == "estop" else "任务已停止"
+        elif act == "ros_pause":
             _post("/api/task", {"cmd": "pause"})
             _post("/api/cmd_vel", {"v": 0.0, "w": 0.0})
-            st = "已暂停"
-        elif act in ("patrol", "sync_demo", "go_pickup", "go_delivery_a", "return_home"):
+            st = "任务已暂停"
+        elif act in ("ros_resume", "patrol", "sync_demo"):
             _post("/api/task", {"cmd": "resume"})
-            st = "任务执行中"
+            st = "示教巡航中"
         else:
             return
         _record_real_car_feedback({
             "id": "ros_car", "cmd_id": cid_cmd, "action": act,
             "status": "done", "state": st,
-            "message": f"ROS车(web_dashboard)已执行：{lbl}",
+            "message": f"ROS车(demo_teach)已执行：{lbl}",
         })
     except Exception as exc:
         _record_real_car_feedback({
@@ -517,6 +520,9 @@ def _ros_link_worker(stop_evt: threading.Event):
                 ROS_LINK_CFG["last_ok_ts"] = time.time()
                 ROS_LINK_CFG["task_label"] = st
                 ROS_LINK_CFG["route"] = str(task.get("route") or "")
+                ROS_LINK_CFG["route_idx"] = int(task.get("route_idx", 0) or 0)
+                ROS_LINK_CFG["route_total"] = int(task.get("route_total", 0) or 0)
+                ROS_LINK_CFG["cycle"] = int(task.get("cycle", 0) or 0)
         except Exception as exc:
             with ROS_LINK_LOCK:
                 ROS_LINK_CFG["connected"] = False
@@ -806,12 +812,12 @@ def _real_car_demo_worker(stop_evt: threading.Event):
                 act = cmd.get("action", "")
                 cid_cmd = cmd.get("cmd_id", "")
                 lbl = cmd.get("label", act)
-                if act in ("stop", "estop", "standby"):
+                if act in ("stop", "estop", "standby", "ros_pause"):
                     u["mode"] = "stopped"
                     u["v"] = 0.0
-                    u["state"] = "已停止" if act != "standby" else "原地待命"
+                    u["state"] = "任务已暂停" if act == "ros_pause" else ("已停止" if act != "standby" else "原地待命")
                     _record_real_car_feedback({"id": cid, "cmd_id": cid_cmd, "action": act, "status": "done", "state": u["state"], "message": f"执行完成：{lbl}"})
-                elif act in ("patrol", "outer_patrol", "interactive_patrol", "sync_demo"):
+                elif act in ("patrol", "outer_patrol", "interactive_patrol", "sync_demo", "ros_resume"):
                     u["mode"] = "patrol"
                     u["v"] = speeds[cid]
                     u["state"] = "巡航中" if cid != "duck_bot" else "交互区巡检"

@@ -6155,10 +6155,9 @@ body { background: var(--bg); color: var(--text); }
     });
     var FLEET_CMDS = {
       ros_car: [
-        { action: "go_pickup", label: "前往取货点", cls: "primary" },
-        { action: "go_delivery_a", label: "前往送货点 A", cls: "ghost" },
-        { action: "patrol", label: "中环巡航", cls: "ghost" },
-        { action: "stop", label: "停止", cls: "danger" }
+        { action: "ros_resume", label: "继续示教任务", cls: "primary" },
+        { action: "ros_pause", label: "暂停任务", cls: "ghost" },
+        { action: "stop", label: "停止任务", cls: "danger" }
       ],
       rc_car: [
         { action: "outer_patrol", label: "外环巡航", cls: "primary" },
@@ -8436,6 +8435,11 @@ body { background: var(--bg); color: var(--text); }
     addRow(rosBox, "直连链路", rosLink.connected ? "ok" : (rosLink.enabled ? "warn" : "unknown"),
       rosLink.connected ? ("已直连 " + rosLink.url) : (rosLink.enabled ? ("连接中 " + rosLink.url) : "未启用直连（支持 demo_teach :8080 或 reporter 上报）"),
       rosLink.last_error || "");
+    if (rosLink.connected && rosLink.route) {
+      addRow(rosBox, "示教路线进度", "ok",
+        rosLink.route + " · " + (rosLink.route_idx || 0) + "/" + (rosLink.route_total || 0) + " · 第 " + (rosLink.cycle || 0) + " 圈",
+        rosLink.task_label || "");
+    }
     addRow(rosBox, "实时速度", rosOn ? "ok" : "unknown", rosOn ? (fmt(ros.v || 0, 2) + " m/s") : "—", rosOn ? (fmt((ros.v || 0) * 3.6, 1) + " km/h") : "");
     addRow(rosBox, "航向角", rosOn ? "ok" : "unknown", rosOn ? fmtDeg(ros.yaw) : "—");
     addRow(rosBox, "场地坐标 (1×)", rosOn ? "ok" : "unknown", rosOn ? ("(" + fmt(ros.x, 2) + ", " + fmt(ros.y, 2) + ") m") : "—", rosOn ? ("数字孪生 (" + fmt(ros.map_x, 1) + ", " + fmt(ros.map_y, 1) + ")") : "");
