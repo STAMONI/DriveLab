@@ -1,0 +1,17 @@
+{
+  "ros_car": {
+    "dx": 0.0,
+    "dy": 0.0,
+    "dyaw_deg": 0.0
+  },
+  "rc_car": {
+    "dx": 0.0,
+    "dy": 0.0,
+    "dyaw_deg": 0.0
+  },
+  "duck_bot": {
+    "dx": 0.0,
+    "dy": 0.0,
+    "dyaw_deg": 0.0
+  }
+}

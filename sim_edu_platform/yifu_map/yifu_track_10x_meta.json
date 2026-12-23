@@ -1,0 +1,82 @@
+{
+  "name": "YifuHall_Track_10x",
+  "version": "2.0-photo-matched",
+  "scale_factor": 10.0,
+  "arena_bounds_apollo": [
+    0.0,
+    0.0,
+    76.0,
+    50.0
+  ],
+  "lane_width_m": 3.5,
+  "bridge": {
+    "x0": 31.5,
+    "x1": 44.5,
+    "y": 26.5,
+    "peak_z": 1.15
+  },
+  "spawn_apollo": {
+    "x": 16.0,
+    "y": 2.25,
+    "heading_deg": 0.0
+  },
+  "spawn_carla": {
+    "x": 16.0,
+    "y": -2.25,
+    "yaw_deg": 0.0
+  },
+  "demo_route_apollo": [
+    16.0,
+    2.25,
+    50.0,
+    41.75
+  ],
+  "traffic_lights_apollo": [
+    {
+      "id": "TL_NW",
+      "x": 23.0,
+      "y": 32.0
+    },
+    {
+      "id": "TL_NE",
+      "x": 53.0,
+      "y": 32.0
+    },
+    {
+      "id": "TL_SW",
+      "x": 23.0,
+      "y": 21.0
+    },
+    {
+      "id": "TL_SE",
+      "x": 53.0,
+      "y": 21.0
+    }
+  ],
+  "cones_apollo": [
+    [
+      29.5,
+      38.2
+    ],
+    [
+      32.0,
+      38.2
+    ],
+    [
+      34.5,
+      38.2
+    ],
+    [
+      37.0,
+      38.2
+    ],
+    [
+      39.5,
+      38.2
+    ],
+    [
+      42.0,
+      38.2
+    ]
+  ]
+}

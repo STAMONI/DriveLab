@@ -1,0 +1,69 @@
+# DriveCore · 逸夫楼多机协同展示平台 (`exhibition_web`)
+
+面向科技展与教学演示的轻量级多机协同展示网站（Studio Light 工业风），支持 **ROS 车（FishBot V2）**、**RC 车（Bronco C63A · VoxGuard）** 与 **双足机械鸭（Microduck R17）** 的实时定位、指令调度、3D 数字孪生联动与状态监测。
+
+## 目录结构
+
+```text
+sim_edu_platform/
+├── index.html                  # 主展示前端（展示台 / 机械鸭展示 / 监测站 / 技术文档）
+├── server.py                   # Python 标准库后端服务（默认端口 :8099）
+├── start_exhibition.sh         # 科技展一键启动 / 健康自检 / 3D 相机重启脚本
+├── real_cars/                  # 三机双向桥接与标定
+│   ├── ros_car_reporter.py     # ROS 2 (FishBot V2 + Nav2) 位姿上报与指令执行节点
+│   ├── rc_car_reporter.py      # RC 车本地 UDP 转发辅助脚本
+│   ├── duck_bridge.py          # Microduck-Console-Studio-V260 (R17) HTTP+WS 协议桥接
+│   ├── duck_bot_reporter.py    # 机械鸭位姿上报辅助脚本
+│   └── calibration.json        # 三机在线坐标对齐偏移持久化文件
+├── duck_studio/                # 机械鸭 3D 数字孪生与编排演示模块（离线 Three.js）
+│   ├── embed.js                # 3D 展示台控制逻辑、5 套编排流程与 R17 虚拟手柄
+│   ├── duck.js / pose.js ...   # 15 路关节实时渲染模块
+│   ├── assets/duck-visual.bin  # 官方机械鸭 3D 视觉模型
+│   └── vendor/                 # 离线 Three.js 与 OrbitControls
+└── yifu_map/                   # 逸夫楼 7.5m×4.0m 15× 双 U 环路数字孪生地图与 3D 同步
+    ├── build_yifu_map.py       # OpenDRIVE 路网与语义区生成器
+    ├── carla_fleet_sync.py     # 三机 3D 同步 + 高空俯视相机（:18085）+ AR 区域叠层
+    └── switch_map.sh           # 一键加载逸夫楼地图
+```
+
+## 快速启动
+
+### 1. 仅启动展示网站（无需 CARLA 即可独立演示）
+
+```bash
+python3 server.py --port 8099
+```
+
+打开浏览器访问 `http://<主机IP>:8099`：
+- **展示台**：逸夫楼 2D 地图 + 三机定位与指令控制 + 实车连接与坐标对齐（可一键开启三机模拟演示）；
+- **机械鸭展示**（`/duck`）：3D 机械鸭数字孪生、5 套编排演示流程、单个动作/表情、按键遥控与 R17 双摇杆手柄、豆包 AI 语音；
+- **监测站**（`/monitor`）：ROS 车、RC 车、机械鸭三机实时运行参数与指令执行反馈表；
+- **技术文档**（`/docs`）：自动驾驶全栈技术链路、各模块原理与多机接入协议说明。
+
+### 2. 完整展厅模式（含 CARLA 1.0 三维俯视实景）
+
+```bash
+bash start_exhibition.sh --demo     # 一键拉起全部服务并开启三机模拟演示
+bash start_exhibition.sh status     # 查看所有服务健康状态
+bash start_exhibition.sh restart-cam # 仅秒级重启 3D 俯视相机 (:18085)
+```
+
+## 三台实车接入方法
+
+1. **ROS 车（FishBot V2 · ROS 2 Humble + Nav2）**
+   ```bash
+   python3 real_cars/ros_car_reporter.py --server http://<主机IP>:8099 --map-1222
+   ```
+   订阅 `/amcl_pose`（TF `map->base_link` 兜底）、`/odom`、`/battery`，接收网页导航/急停指令并回传实时反馈。
+
+2. **RC 车（Jetson Bronco C63A · VoxGuard `:8080`）**
+   - 在「展示台 → 实车连接 ▾」填入车端地址（如 `http://192.168.50.2:8080`）点击「连接」；
+   - 后端自动 5 Hz 轻量轮询 `/api/fast_pose`、1 Hz 同步 `/api/nav/status`，控制指令对接 `/api/control`、`/api/route/loop`、`/api/nav/cancel` 与 `/api/estop`。
+
+3. **机械鸭（Microduck R17 · `Microduck-Console-Studio-V260`）**
+   - 在本机（或通过 SSH `-R 8091:127.0.0.1:8091` 转发）启动鸭子中控：
+     ```bash
+     python3 console.py --ssh radxa@<机械鸭IP> --feetech --port 8091
+     ```
+   - 在「展示台 → 实车连接 ▾」或「机械鸭展示」右上角填入 `http://127.0.0.1:8091` 点击「连接实机」。
+   - 上电后依次点击 **「回 HOME」→「进入保持」** 即可执行编排流程、虚拟手柄与豆包 AI 语音。
