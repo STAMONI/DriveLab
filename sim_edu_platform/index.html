@@ -6160,9 +6160,9 @@ body { background: var(--bg); color: var(--text); }
         { action: "stop", label: "停止任务", cls: "danger" }
       ],
       rc_car: [
-        { action: "outer_patrol", label: "外环巡航", cls: "primary" },
-        { action: "cross_bridge", label: "驶过拱桥", cls: "ghost" },
-        { action: "park", label: "停车入位", cls: "ghost" },
+        { action: "outer_patrol", label: "循环巡航", cls: "primary" },
+        { action: "one_way", label: "单程循迹", cls: "ghost" },
+        { action: "rc_voice_test", label: "语音播报测试", cls: "ghost" },
         { action: "stop", label: "停止", cls: "danger" }
       ],
       duck_bot: [
@@ -8444,7 +8444,9 @@ body { background: var(--bg); color: var(--text); }
     addRow(rosBox, "航向角", rosOn ? "ok" : "unknown", rosOn ? fmtDeg(ros.yaw) : "—");
     addRow(rosBox, "场地坐标 (1×)", rosOn ? "ok" : "unknown", rosOn ? ("(" + fmt(ros.x, 2) + ", " + fmt(ros.y, 2) + ") m") : "—", rosOn ? ("数字孪生 (" + fmt(ros.map_x, 1) + ", " + fmt(ros.map_y, 1) + ")") : "");
     var rosBat = (ros && ros.battery !== null && ros.battery !== undefined) ? Number(ros.battery) : null;
-    addRow(rosBox, "电池电量", rosBat !== null ? (rosBat < 20 ? "warn" : "ok") : "unknown", rosBat !== null ? (Math.round(rosBat) + "%") : "—");
+    var rosBatDetail = (rosLink.battery_voltage !== null && rosLink.battery_voltage !== undefined) ? (fmt(rosLink.battery_voltage, 2) + " V · " + (rosLink.battery_status || "")) : "";
+    addRow(rosBox, "电池电量", rosBat !== null ? (rosBat < 20 ? "warn" : "ok") : "unknown", rosBat !== null ? (Math.round(rosBat) + "%") : "—", rosBatDetail);
+    if (rosLink.last_log) { addRow(rosBox, "最新车端日志", "ok", rosLink.last_log); }
     addRow(rosBox, "坐标在线对齐", "ok", fmtCalib("ros_car"));
     addRow(rosBox, "最近执行反馈", ros && ros.last_feedback ? "ok" : "unknown", (ros && ros.last_feedback) ? ros.last_feedback : "暂无指令反馈");
 
@@ -8457,6 +8459,13 @@ body { background: var(--bg); color: var(--text); }
     addRow(rcBox, "直连链路", rcLink.connected ? "ok" : (rcLink.enabled ? "warn" : "unknown"),
       rcLink.connected ? ("已直连 " + rcLink.url) : (rcLink.enabled ? ("连接中 " + rcLink.url) : "未启用直连（演示/上报模式）"),
       rcLink.last_error || "");
+    if (rcLink.connected) {
+      addRow(rcBox, "循迹 / 红绿灯", rcLink.looping ? "ok" : "unknown",
+        (rcLink.looping ? ("循环中 · 第 " + (rcLink.lap || 1) + " 圈") : (rcLink.nav_state || "待命")) + " · 红绿灯配置 " + (rcLink.tl_count || 0) + " 处");
+      if (rcLink.last_voice_text) {
+        addRow(rcBox, "最新语音播报", "ok", rcLink.last_voice_text);
+      }
+    }
     addRow(rcBox, "当前车速", rcOn ? "ok" : "unknown", rcOn ? (fmt(rc.v || 0, 2) + " m/s") : "—", rcOn ? (fmt((rc.v || 0) * 3.6, 1) + " km/h") : "");
     addRow(rcBox, "航向角", rcOn ? "ok" : "unknown", rcOn ? fmtDeg(rc.yaw) : "—");
     addRow(rcBox, "场地坐标 (1×)", rcOn ? "ok" : "unknown", rcOn ? ("(" + fmt(rc.x, 2) + ", " + fmt(rc.y, 2) + ") m") : "—");

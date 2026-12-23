@@ -259,16 +259,24 @@ RC_LINK_CFG = {
     "connected": False,
     "last_error": "",
     "last_ok_ts": 0.0,
+    "looping": False,
+    "lap": 0,
+    "tl_count": 0,
+    "nav_state": "",
+    "last_voice_text": "",
 }
 
 
 def _forward_cmd_to_rc_car(cmd: dict):
     """If RC Car direct link is enabled, forward website command to Jetson VoxGuard (:8080).
 
-    Matches RC_Car/VoxGuard/web_console/server.py:
-      - estop      -> POST /api/estop (latches estop + cancels Nav2 + UART zero)
-      - stop/park  -> POST /api/nav/cancel + POST /api/control {"mode":"MANUAL","linear":0,"angular":0}
-      - patrol/auto-> POST /api/control {"mode":"AUTO"} + POST /api/route/loop (for loop patrol)
+    Matches RC_Car/VoxGuard/web_console/server.py & nav_route_mixin.py:
+      - estop         -> POST /api/estop (latches estop + cancels Nav2 + UART zero + voice estop)
+      - stop/park     -> POST /api/nav/cancel + POST /api/control {"mode":"MANUAL","linear":0,"angular":0}
+      - outer_patrol  -> POST /api/route/loop {"motion_confirmed": True, "one_way": False}
+      - one_way       -> POST /api/route/loop {"motion_confirmed": True, "one_way": True}
+      - rc_voice_test -> POST /api/voice/test {"key": "nav_start", "force": True}
+      - rc_relocalize -> POST /api/nav/relocalize {}
       NOTE: Never send {"estop": False} without drive_epoch, or VoxGuard returns 409 Conflict!
     """
     with RC_LINK_LOCK:
@@ -279,17 +287,22 @@ def _forward_cmd_to_rc_car(cmd: dict):
     cid_cmd = cmd.get("cmd_id", "")
     lbl = cmd.get("label", act)
 
-    def _post(path: str, payload: dict):
+    def _post(path: str, payload: dict) -> dict:
         req = urllib.request.Request(
             base + path,
             data=json.dumps(payload).encode("utf-8"),
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=1.5) as resp:
-            return resp.read()
+        with urllib.request.urlopen(req, timeout=1.8) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+            try:
+                return json.loads(raw)
+            except Exception:
+                return {"ok": True}
 
     try:
+        detail = ""
         if act == "estop":
             _post("/api/estop", {})
             st = "急停"
@@ -301,12 +314,27 @@ def _forward_cmd_to_rc_car(cmd: dict):
             _post("/api/control", {"mode": "MANUAL", "linear": 0.0, "angular": 0.0})
             st = "手动停止"
         elif act in ("outer_patrol", "sync_demo", "patrol"):
-            _post("/api/control", {"mode": "AUTO"})
+            res = _post("/api/route/loop", {"motion_confirmed": True, "one_way": False})
+            if res.get("ok") is False:
+                detail = f"（{res.get('error', '未确认')}）"
             try:
-                _post("/api/route/loop", {"loop": True})
+                _post("/api/control", {"mode": "AUTO"})
             except Exception:
                 pass
-            st = "自动驾驶"
+            st = "循环巡航中"
+        elif act == "one_way":
+            res = _post("/api/route/loop", {"motion_confirmed": True, "one_way": True})
+            if res.get("ok") is False:
+                detail = f"（{res.get('error', '未确认')}）"
+            st = "单程循迹中"
+        elif act == "rc_voice_test":
+            res = _post("/api/voice/test", {"key": "nav_start", "force": True})
+            vt = (res.get("voice") or {}).get("last_voice_text") or "起步语音"
+            detail = f"：{vt}"
+            st = "语音播报测试"
+        elif act == "rc_relocalize":
+            _post("/api/nav/relocalize", {})
+            st = "重定位中"
         elif act == "cross_bridge":
             _post("/api/control", {"mode": "AUTO"})
             st = "自动驾驶"
@@ -316,7 +344,7 @@ def _forward_cmd_to_rc_car(cmd: dict):
             "id": "rc_car", "cmd_id": cid_cmd, "action": act,
             "status": "done",
             "state": st,
-            "message": f"RC车(VoxGuard)已收到并执行：{lbl}",
+            "message": f"RC车(VoxGuard)已执行：{lbl}{detail}",
         })
     except Exception as exc:
         _record_real_car_feedback({
@@ -391,9 +419,15 @@ def _rc_link_worker(stop_evt: threading.Event):
                 "x": tx, "y": ty, "yaw": tyaw, "v": v, "state": st, "frame": "arena_1x",
             })
             with RC_LINK_LOCK:
+                rt = cached_nav.get("route") or {}
                 RC_LINK_CFG["connected"] = True
                 RC_LINK_CFG["last_error"] = ""
                 RC_LINK_CFG["last_ok_ts"] = time.time()
+                RC_LINK_CFG["looping"] = bool(rt.get("looping"))
+                RC_LINK_CFG["lap"] = int(rt.get("lap", 0) or 0)
+                RC_LINK_CFG["tl_count"] = int(cached_nav.get("tl_count", 0) or 0)
+                RC_LINK_CFG["nav_state"] = str(cached_nav.get("state") or "")
+                RC_LINK_CFG["last_voice_text"] = str(cached_nav.get("last_voice_text") or "")[:80]
         except Exception as exc:
             with RC_LINK_LOCK:
                 RC_LINK_CFG["connected"] = False
@@ -441,6 +475,9 @@ ROS_LINK_CFG = {
     "route_idx": 0,
     "route_total": 0,
     "cycle": 0,
+    "battery_voltage": None,
+    "battery_status": "",
+    "last_log": "",
 }
 
 
@@ -515,6 +552,12 @@ def _ros_link_worker(stop_evt: threading.Event):
                 "state": st, "frame": "arena_1x",
             })
             with ROS_LINK_LOCK:
+                logs = data.get("logs") or []
+                last_log = ""
+                if isinstance(logs, list) and logs:
+                    tail = logs[-1]
+                    if isinstance(tail, dict):
+                        last_log = f"[{tail.get('ts', '')}] {tail.get('msg', '')}"[:90]
                 ROS_LINK_CFG["connected"] = True
                 ROS_LINK_CFG["last_error"] = ""
                 ROS_LINK_CFG["last_ok_ts"] = time.time()
@@ -523,6 +566,10 @@ def _ros_link_worker(stop_evt: threading.Event):
                 ROS_LINK_CFG["route_idx"] = int(task.get("route_idx", 0) or 0)
                 ROS_LINK_CFG["route_total"] = int(task.get("route_total", 0) or 0)
                 ROS_LINK_CFG["cycle"] = int(task.get("cycle", 0) or 0)
+                bv = bat.get("voltage")
+                ROS_LINK_CFG["battery_voltage"] = round(float(bv), 2) if isinstance(bv, (int, float)) else None
+                ROS_LINK_CFG["battery_status"] = str(bat.get("status") or "")
+                ROS_LINK_CFG["last_log"] = last_log
         except Exception as exc:
             with ROS_LINK_LOCK:
                 ROS_LINK_CFG["connected"] = False
@@ -817,11 +864,13 @@ def _real_car_demo_worker(stop_evt: threading.Event):
                     u["v"] = 0.0
                     u["state"] = "任务已暂停" if act == "ros_pause" else ("已停止" if act != "standby" else "原地待命")
                     _record_real_car_feedback({"id": cid, "cmd_id": cid_cmd, "action": act, "status": "done", "state": u["state"], "message": f"执行完成：{lbl}"})
-                elif act in ("patrol", "outer_patrol", "interactive_patrol", "sync_demo", "ros_resume"):
+                elif act in ("patrol", "outer_patrol", "interactive_patrol", "sync_demo", "ros_resume", "one_way"):
                     u["mode"] = "patrol"
                     u["v"] = speeds[cid]
-                    u["state"] = "巡航中" if cid != "duck_bot" else "交互区巡检"
+                    u["state"] = "单程循迹中" if act == "one_way" else ("巡航中" if cid != "duck_bot" else "交互区巡检")
                     _record_real_car_feedback({"id": cid, "cmd_id": cid_cmd, "action": act, "status": "running", "state": u["state"], "message": f"开始执行：{lbl}"})
+                elif act in ("rc_voice_test", "rc_relocalize"):
+                    _record_real_car_feedback({"id": cid, "cmd_id": cid_cmd, "action": act, "status": "done", "state": u["state"], "message": f"演示模式已触发：{lbl}"})
                 elif act == "wave_hello":
                     u["mode"] = "wave"
                     u["v"] = 0.0
