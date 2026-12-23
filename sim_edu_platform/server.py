@@ -426,6 +426,126 @@ def _configure_rc_link(body: dict) -> dict:
         return dict(RC_LINK_CFG)
 
 
+# ROS Car (FishBot V2 demo_teach/web_dashboard.py :8080) direct HTTP bridge
+ROS_LINK_LOCK = threading.Lock()
+ROS_LINK_STOP = threading.Event()
+ROS_LINK_THREAD = None
+ROS_LINK_CFG = {
+    "enabled": False,
+    "url": "http://192.168.4.2:8080",
+    "connected": False,
+    "last_error": "",
+    "last_ok_ts": 0.0,
+    "task_label": "",
+    "route": "",
+}
+
+
+def _forward_cmd_to_ros_car(cmd: dict):
+    """If ROS Car HTTP direct link is enabled, forward command to demo_teach/web_dashboard.py."""
+    with ROS_LINK_LOCK:
+        if not ROS_LINK_CFG["enabled"]:
+            return
+        base = ROS_LINK_CFG["url"].rstrip("/")
+    act = str(cmd.get("action") or "")
+    cid_cmd = str(cmd.get("cmd_id") or "")
+    lbl = str(cmd.get("label") or act)
+
+    def _post(path: str, payload: dict):
+        req = urllib.request.Request(
+            base + path,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=1.5) as resp:
+            return resp.read()
+
+    try:
+        if act == "estop":
+            _post("/api/task", {"cmd": "stop"})
+            _post("/api/cmd_vel", {"v": 0.0, "w": 0.0})
+            st = "急停"
+        elif act == "stop":
+            _post("/api/task", {"cmd": "pause"})
+            _post("/api/cmd_vel", {"v": 0.0, "w": 0.0})
+            st = "已暂停"
+        elif act in ("patrol", "sync_demo", "go_pickup", "go_delivery_a", "return_home"):
+            _post("/api/task", {"cmd": "resume"})
+            st = "任务执行中"
+        else:
+            return
+        _record_real_car_feedback({
+            "id": "ros_car", "cmd_id": cid_cmd, "action": act,
+            "status": "done", "state": st,
+            "message": f"ROS车(web_dashboard)已执行：{lbl}",
+        })
+    except Exception as exc:
+        _record_real_car_feedback({
+            "id": "ros_car", "cmd_id": cid_cmd, "action": act,
+            "status": "error",
+            "message": f"转发 ROS 车控制失败：{exc}",
+        })
+
+
+def _ros_link_worker(stop_evt: threading.Event):
+    while not stop_evt.is_set():
+        with ROS_LINK_LOCK:
+            url = ROS_LINK_CFG["url"].rstrip("/") + "/api/state"
+        try:
+            with urllib.request.urlopen(url, timeout=1.0) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            pose = data.get("pose") or {}
+            vel = data.get("vel") or {}
+            bat = data.get("battery") or {}
+            task = data.get("task") or {}
+            px = float(pose.get("x", 0.0) or 0.0)
+            py = float(pose.get("y", 0.0) or 0.0)
+            pyaw = float(pose.get("yaw", 0.0) or 0.0)
+            v = abs(float(vel.get("v", 0.0) or 0.0))
+            bpct = bat.get("pct")
+            st = str(task.get("label") or ("已直连" if pose else "等待定位 TF"))
+            _update_real_car({
+                "id": "ros_car", "type": "ros", "name": "ROS车 (FishBot)",
+                "x": px, "y": py, "yaw": pyaw, "v": v,
+                "battery": float(bpct) if isinstance(bpct, (int, float)) else None,
+                "state": st, "frame": "arena_1x",
+            })
+            with ROS_LINK_LOCK:
+                ROS_LINK_CFG["connected"] = True
+                ROS_LINK_CFG["last_error"] = ""
+                ROS_LINK_CFG["last_ok_ts"] = time.time()
+                ROS_LINK_CFG["task_label"] = st
+                ROS_LINK_CFG["route"] = str(task.get("route") or "")
+        except Exception as exc:
+            with ROS_LINK_LOCK:
+                ROS_LINK_CFG["connected"] = False
+                ROS_LINK_CFG["last_error"] = str(exc)[:100]
+        stop_evt.wait(0.20)
+
+
+def _configure_ros_link(body: dict) -> dict:
+    global ROS_LINK_THREAD
+    with ROS_LINK_LOCK:
+        if "url" in body and str(body["url"]).strip():
+            u = str(body["url"]).strip()
+            if not u.startswith(("http://", "https://")):
+                u = "http://" + u
+            ROS_LINK_CFG["url"] = u.rstrip("/")
+        enable = bool(body.get("enabled", ROS_LINK_CFG["enabled"]))
+        ROS_LINK_CFG["enabled"] = enable
+        running = bool(ROS_LINK_THREAD and ROS_LINK_THREAD.is_alive() and not ROS_LINK_STOP.is_set())
+        if enable and not running:
+            ROS_LINK_STOP.clear()
+            ROS_LINK_THREAD = threading.Thread(target=_ros_link_worker, args=(ROS_LINK_STOP,), daemon=True)
+            ROS_LINK_THREAD.start()
+        elif not enable:
+            ROS_LINK_STOP.set()
+            ROS_LINK_CFG["connected"] = False
+            ROS_LINK_CFG["last_error"] = ""
+        return dict(ROS_LINK_CFG)
+
+
 def _on_duck_telemetry(info: dict):
     """Merge live Microduck-Console-Studio telemetry & contact odom into REAL_CARS['duck_bot']."""
     with REAL_CARS_LOCK:
@@ -595,7 +715,9 @@ def _enqueue_real_car_cmd(target_id: str, action: str, label: str = "", params=N
             _append_feedback_locked(cid, "queued", f"已下发指令：{cmd['label']}", action=cmd["action"], cmd_id=cmd_id)
             created.append(cmd)
     for cmd in created:
-        if cmd["target_id"] == "rc_car":
+        if cmd["target_id"] == "ros_car":
+            threading.Thread(target=_forward_cmd_to_ros_car, args=(cmd,), daemon=True).start()
+        elif cmd["target_id"] == "rc_car":
             threading.Thread(target=_forward_cmd_to_rc_car, args=(cmd,), daemon=True).start()
         elif cmd["target_id"] == "duck_bot":
             threading.Thread(target=_forward_cmd_to_duck, args=(cmd,), daemon=True).start()
@@ -673,6 +795,13 @@ def _real_car_demo_worker(stop_evt: threading.Event):
     while not stop_evt.is_set():
         now = time.time()
         for cid, u in units.items():
+            # If real hardware direct link is live for this robot, never overwrite it with demo pose!
+            if cid == "ros_car" and ROS_LINK_CFG.get("connected"):
+                continue
+            if cid == "rc_car" and RC_LINK_CFG.get("connected"):
+                continue
+            if cid == "duck_bot" and DUCK_BRIDGE.status().get("connected"):
+                continue
             for cmd in _pop_real_car_cmds(cid):
                 act = cmd.get("action", "")
                 cid_cmd = cmd.get("cmd_id", "")
@@ -877,6 +1006,7 @@ def _snapshot_real_cars() -> dict:
         "count": len(cars),
         "online_count": sum(1 for c in cars if c["online"]),
         "demo_running": _is_real_car_demo_running(),
+        "ros_link": dict(ROS_LINK_CFG),
         "rc_link": dict(RC_LINK_CFG),
         "duck_link": DUCK_BRIDGE.status(),
         "calibration": {k: dict(v) for k, v in REAL_CAR_OFFSETS.items()},
@@ -1093,6 +1223,10 @@ class SimEduHandler(http.server.BaseHTTPRequestHandler):
             cid = (qs.get("id") or ["ros_car"])[0].strip()[:32]
             self._send_json(200, {"ok": True, "id": cid, "commands": _pop_real_car_cmds(cid)})
             return
+        if parsed.path == "/api/real_cars/ros_link":
+            with ROS_LINK_LOCK:
+                self._send_json(200, {"ok": True, "ros_link": dict(ROS_LINK_CFG)})
+            return
         if parsed.path == "/api/real_cars/rc_link":
             with RC_LINK_LOCK:
                 self._send_json(200, {"ok": True, "rc_link": dict(RC_LINK_CFG)})
@@ -1286,6 +1420,16 @@ class SimEduHandler(http.server.BaseHTTPRequestHandler):
                 target = not _is_real_car_demo_running()
             running = _set_real_car_demo(target)
             self._send_json(200, {"ok": True, "demo_running": running})
+            return
+        if parsed.path == "/api/real_cars/ros_link":
+            length = int(self.headers.get("Content-Length", "0") or "0")
+            raw = self.rfile.read(length) if length > 0 else b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8", errors="replace"))
+                cfg = _configure_ros_link(body)
+                self._send_json(200, {"ok": True, "ros_link": cfg})
+            except Exception as exc:
+                self._send_json(400, {"ok": False, "error": str(exc)})
             return
         if parsed.path == "/api/real_cars/rc_link":
             length = int(self.headers.get("Content-Length", "0") or "0")

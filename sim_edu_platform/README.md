@@ -64,10 +64,12 @@ python3 server.py --port 8099 --demo
 ## 三台实车接入方法
 
 1. **ROS 车（FishBot V2 · ROS 2 Humble + Nav2）**
-   ```bash
-   python3 real_cars/ros_car_reporter.py --server http://<主机IP>:8099 --map-1222
-   ```
-   订阅 `/amcl_pose`（TF `map->base_link` 兜底）、`/odom`、`/battery`，接收网页导航/急停指令并回传实时反馈。
+   - **方式 A（推荐，HTTP 直连 `demo_teach/web_dashboard.py`）**：车端运行 `python3 demo_teach/web_dashboard.py --port 8080`，在「展示台 → 实车连接 ▾」第一行填入 `http://<ROS车IP>:8080` 点「连接」，自动同步 `/api/state` 位姿/电量并转发 `/api/task` 与 `/api/cmd_vel` 急停。
+   - **方式 B（ROS 2 节点上报）**：
+     ```bash
+     python3 real_cars/ros_car_reporter.py --server http://<主机IP>:8099 --map-1222
+     ```
+     订阅 `/amcl_pose`（`RELIABLE + TRANSIENT_LOCAL` QoS + TF 兜底）、`/odom`、`/battery`，接收网页导航/急停指令并回传实时反馈。
 
 2. **RC 车（Jetson Bronco C63A · VoxGuard `:8080`）**
    - 在「展示台 → 实车连接 ▾」填入车端地址（如 `http://192.168.50.2:8080`）点击「连接」；

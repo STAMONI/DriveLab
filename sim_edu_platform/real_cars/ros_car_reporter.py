@@ -28,6 +28,7 @@ import urllib.request
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped, Twist
 from nav_msgs.msg import Odometry
@@ -80,7 +81,13 @@ class RosCarBridgeNode(Node):
         self.tf_listener = TransformListener(self.tf_buffer, self)
 
         if args.pose_source == "amcl":
-            self.create_subscription(PoseWithCovarianceStamped, args.amcl_topic, self._on_amcl, 10)
+            amcl_qos = QoSProfile(
+                depth=1,
+                history=HistoryPolicy.KEEP_LAST,
+                reliability=ReliabilityPolicy.RELIABLE,
+                durability=DurabilityPolicy.TRANSIENT_LOCAL,
+            )
+            self.create_subscription(PoseWithCovarianceStamped, args.amcl_topic, self._on_amcl, amcl_qos)
             self.create_subscription(Odometry, args.odom_topic, self._on_odom_speed, 10)
         else:
             self.create_subscription(Odometry, args.odom_topic, self._on_odom_pose, 10)

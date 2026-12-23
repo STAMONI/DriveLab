@@ -1792,6 +1792,11 @@ body { background: var(--bg); color: var(--text); }
           </div>
           <div class="fleet-rc-box" id="fleetRcBox" hidden style="flex-direction:column;align-items:stretch;gap:7px;">
             <div style="display:flex;align-items:center;gap:6px;">
+              <span id="rosLinkDot" style="width:7px;height:7px;border-radius:50%;background:#94a3b8;flex:0 0 auto;" title="ROS车未直连"></span>
+              <input id="rosLinkUrl" type="text" value="http://192.168.4.2:8080" placeholder="ROS车地址 (demo_teach :8080)">
+              <button class="fleet-mini-btn" id="btnRosLinkToggle" type="button">连接</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
               <span id="rcLinkDot" style="width:7px;height:7px;border-radius:50%;background:#94a3b8;flex:0 0 auto;" title="RC车未连接"></span>
               <input id="rcLinkUrl" type="text" value="http://192.168.50.2:8080" placeholder="RC车地址 (http://ip:8080)">
               <button class="fleet-mini-btn" id="btnRcLinkToggle" type="button">连接</button>
@@ -4803,14 +4808,25 @@ body { background: var(--bg); color: var(--text); }
   }
 
   var realCarDemoRunning = false;
+  var rosLinkEnabled = false;
   var rcLinkEnabled = false;
   var duckLinkEnabled = false;
   var lastDuckLink = null;
 
-  function renderRealCarPanel(cars, onlineCnt, demoRunning, feedbacks, rcLink, duckLink) {
+  function renderRealCarPanel(cars, onlineCnt, demoRunning, feedbacks, rcLink, duckLink, rosLink) {
     realCarDemoRunning = !!demoRunning;
     lastDuckLink = duckLink || lastDuckLink;
     var bd = $("realCarBadge"), list = $("realCarList"), demoBtn = $("btnRealCarDemo"), fbList = $("realCarFeedbackList");
+    if (rosLink) {
+      rosLinkEnabled = !!rosLink.enabled;
+      var rosBtn = $("btnRosLinkToggle"), rosDot = $("rosLinkDot"), rosIn = $("rosLinkUrl");
+      if (rosBtn) { rosBtn.textContent = rosLinkEnabled ? "断开" : "连接"; }
+      if (rosDot) {
+        rosDot.style.background = rosLink.connected ? "#2ee08a" : (rosLinkEnabled ? "#facc15" : "#64748b");
+        rosDot.title = rosLink.connected ? ("已直连 ROS 车" + (rosLink.task_label ? (" · " + rosLink.task_label) : "")) : (rosLink.last_error || (rosLinkEnabled ? "连接中…" : "未连接"));
+      }
+      if (rosIn && document.activeElement !== rosIn && rosLink.url) { rosIn.value = rosLink.url; }
+    }
     if (rcLink) {
       rcLinkEnabled = !!rcLink.enabled;
       var rcBtn = $("btnRcLinkToggle"), rcDot = $("rcLinkDot"), rcIn = $("rcLinkUrl");
@@ -5049,7 +5065,7 @@ body { background: var(--bg); color: var(--text); }
         if (forceDom || (now - lastRealCarDomTs) >= 320) {
           lastRealCarDomTs = now;
           lastRealCarsPayload = d;
-          renderRealCarPanel(realCarsData, d.online_count || 0, d.demo_running, d.feedbacks || [], d.rc_link, d.duck_link);
+          renderRealCarPanel(realCarsData, d.online_count || 0, d.demo_running, d.feedbacks || [], d.rc_link, d.duck_link, d.ros_link);
           if (!viewMonitorHidden()) {
             renderFleetMonitor(d, statusData);
           }
@@ -6094,6 +6110,20 @@ body { background: var(--bg); color: var(--text); }
           pollRealCars(true);
         }
       }).catch(function () {});
+    });
+    on("btnRosLinkToggle", "click", function () {
+      var u = ($("rosLinkUrl") && $("rosLinkUrl").value || "").trim() || "http://192.168.4.2:8080";
+      var next = !rosLinkEnabled;
+      fetch("/api/real_cars/ros_link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: next, url: u })
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.ok) {
+          toast(d.ros_link.enabled ? ("开始直连 ROS 车：" + d.ros_link.url) : "已断开 ROS 车直连", "ok");
+          pollRealCars(true);
+        }
+      }).catch(function () { toast("ROS 车直连设置失败", "err"); });
     });
     on("btnRcLinkToggle", "click", function () {
       var u = ($("rcLinkUrl") && $("rcLinkUrl").value.trim()) || "http://192.168.50.2:8080";
@@ -8371,6 +8401,7 @@ body { background: var(--bg); color: var(--text); }
     setText("checkCount", (d.online_count || 0) + " / 3 台在线");
     setText("pollState", " · 最近刷新 " + nowStr);
 
+    var rosLink = d.ros_link || {};
     var rcLink = d.rc_link || {};
     var dkLink = d.duck_link || {};
     var calib = d.calibration || {};
@@ -8382,6 +8413,7 @@ body { background: var(--bg); color: var(--text); }
     if (note) {
       var modeParts = [];
       if (d.demo_running) { modeParts.push("三机模拟演示运行中"); }
+      if (rosLink.connected) { modeParts.push("ROS 车已直连"); }
       if (rcLink.connected) { modeParts.push("RC 车已直连"); }
       if (dkLink.connected) { modeParts.push("机械鸭 R17 已直连"); }
       note.textContent = modeParts.length ? modeParts.join(" · ") : "等待实车接入或开启模拟演示";
@@ -8400,7 +8432,10 @@ body { background: var(--bg); color: var(--text); }
     var rosBox = $("monRosRows"); clear(rosBox);
     var rosOn = !!(ros && ros.online);
     setBadge("monRosBadge", rosOn ? "ok" : "unknown", rosOn ? (ros.state || "在线") : "离线");
-    addRow(rosBox, "在线状态", rosOn ? "ok" : "warn", rosOn ? ("在线 · " + (ros.state || "运行中")) : "未上线（等待 ros_car_reporter.py 上报）", rosOn ? ("延迟 " + fmt(ros.age_s, 2) + " s") : "");
+    addRow(rosBox, "在线状态", rosOn ? "ok" : "warn", rosOn ? ("在线 · " + (ros.state || "运行中")) : "未上线", rosOn ? ("延迟 " + fmt(ros.age_s, 2) + " s") : "");
+    addRow(rosBox, "直连链路", rosLink.connected ? "ok" : (rosLink.enabled ? "warn" : "unknown"),
+      rosLink.connected ? ("已直连 " + rosLink.url) : (rosLink.enabled ? ("连接中 " + rosLink.url) : "未启用直连（支持 demo_teach :8080 或 reporter 上报）"),
+      rosLink.last_error || "");
     addRow(rosBox, "实时速度", rosOn ? "ok" : "unknown", rosOn ? (fmt(ros.v || 0, 2) + " m/s") : "—", rosOn ? (fmt((ros.v || 0) * 3.6, 1) + " km/h") : "");
     addRow(rosBox, "航向角", rosOn ? "ok" : "unknown", rosOn ? fmtDeg(ros.yaw) : "—");
     addRow(rosBox, "场地坐标 (1×)", rosOn ? "ok" : "unknown", rosOn ? ("(" + fmt(ros.x, 2) + ", " + fmt(ros.y, 2) + ") m") : "—", rosOn ? ("数字孪生 (" + fmt(ros.map_x, 1) + ", " + fmt(ros.map_y, 1) + ")") : "");
