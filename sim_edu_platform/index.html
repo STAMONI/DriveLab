@@ -1641,6 +1641,7 @@ body { background: var(--bg); color: var(--text); }
           <h2>三维实景</h2>
           <span class="badge" id="camBadge">—</span>
           <div class="cam-tools">
+            <button class="cam-tbtn" id="btnRcCam" type="button" title="切换 RC 车前视摄像头（含红绿灯/车道线识别叠层）">RC视角</button>
             <button class="cam-tbtn" id="btnDuckCam" type="button" title="切换机械鸭头部摄像头 (IMX219 WebRTC)">鸭子视角</button>
             <button class="cam-tbtn" id="btnCamSrc" type="button" title="切换画面源：CARLA 1080p 观战相机 / DriveCore 感知前视相机 (front_6mm)">观战</button>
             <button class="cam-tbtn cam-exp-only" id="btnCamZoomOut" type="button" title="缩小画面（或滚轮向下）">−</button>
@@ -1727,6 +1728,20 @@ body { background: var(--bg); color: var(--text); }
             <button type="button" data-ftarget="all">全员</button>
           </div>
           <div class="fleet-actions" id="realCarCmdBox"></div>
+          <div id="rcLivePill" class="duck-guide" hidden style="margin-top:6px;">CSI 红绿灯：等待 RC 车直连</div>
+          <div id="carTeleopBox" style="margin-top:6px;padding:6px;border-radius:6px;border:1px solid #d8e0ea;background:#f8fafc;display:flex;flex-direction:column;gap:4px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:10px;color:#64748b;">
+              <span style="font-weight:600;color:#0f172a;">按住遥控 · 松手即停</span>
+              <span id="carTeleopTarget">ROS 车</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
+              <button class="duck-pad-btn" type="button" data-ctel="fwd" title="按住前进">▲ 前</button>
+              <button class="duck-pad-btn" type="button" data-ctel="left" title="按住左转">◀ 左</button>
+              <button class="duck-pad-btn warn" type="button" data-ctel="stop" title="立即停车">■ 停</button>
+              <button class="duck-pad-btn" type="button" data-ctel="right" title="按住右转">▶ 右</button>
+              <button class="duck-pad-btn" type="button" data-ctel="back" title="按住后退">▼ 后</button>
+            </div>
+          </div>
           <div class="duck-pad-box" id="duckPadBox" hidden>
             <div class="duck-pad-head">
               <span>R17 虚拟手柄</span>
@@ -4836,6 +4851,21 @@ body { background: var(--bg); color: var(--text); }
         rcDot.title = rcLink.connected ? "已直连 RC 车" : (rcLink.last_error || (rcLinkEnabled ? "连接中…" : "未连接"));
       }
       if (rcIn && document.activeElement !== rcIn && rcLink.url) { rcIn.value = rcLink.url; }
+      var rcPill = $("rcLivePill");
+      if (rcPill) {
+        var tlMap = { RED: "红灯", GREEN: "绿灯", YELLOW: "黄灯", NONE: "无灯" };
+        var actMap = { RIGHT_EXEMPT: "右转豁免", RED_WAIT: "红灯等待", RED_APPROACH: "红灯减速", GREEN_GO: "绿灯放行", CLEARED: "已放行", WATCHING: "路口看灯" };
+        if (rcLink.connected) {
+          var tTxt = "CSI:" + (tlMap[rcLink.tl_light] || "无灯");
+          if (rcLink.tl_action) { tTxt += " · " + (rcLink.tl_name || "") + (actMap[rcLink.tl_action] || rcLink.tl_action); }
+          if (rcLink.last_voice_text) { tTxt += " | 语音：" + rcLink.last_voice_text; }
+          rcPill.textContent = tTxt;
+          rcPill.className = "duck-guide" + (rcLink.tl_light === "RED" ? " warn" : (rcLink.tl_light === "GREEN" ? " ok" : ""));
+        } else {
+          rcPill.textContent = "演示模式 · 接入 VoxGuard 后自动显示红绿灯与离线语音播报";
+          rcPill.className = "duck-guide";
+        }
+      }
     }
     if (duckLink) {
       duckLinkEnabled = !!duckLink.enabled;
@@ -6163,6 +6193,7 @@ body { background: var(--bg); color: var(--text); }
         { action: "outer_patrol", label: "循环巡航", cls: "primary" },
         { action: "one_way", label: "单程循迹", cls: "ghost" },
         { action: "rc_voice_test", label: "语音播报测试", cls: "ghost" },
+        { action: "rc_relocalize", label: "一键重定位", cls: "ghost" },
         { action: "stop", label: "停止", cls: "danger" }
       ],
       duck_bot: [
@@ -6192,6 +6223,11 @@ body { background: var(--bg); color: var(--text); }
       box.innerHTML = html;
       var duckPad = $("duckPadBox");
       if (duckPad) { duckPad.hidden = (activeFleetTarget !== "duck_bot"); }
+      var rcPillEl = $("rcLivePill");
+      if (rcPillEl) { rcPillEl.hidden = (activeFleetTarget !== "rc_car"); }
+      var cTelBox = $("carTeleopBox"), cTelLbl = $("carTeleopTarget");
+      if (cTelBox) { cTelBox.hidden = (activeFleetTarget !== "ros_car" && activeFleetTarget !== "rc_car"); }
+      if (cTelLbl) { cTelLbl.textContent = activeFleetTarget === "rc_car" ? "RC 车 (VoxGuard)" : "ROS 车 (FishBot)"; }
       var tabs = document.querySelectorAll("#fleetTargetTabs button[data-ftarget]");
       for (var t = 0; t < tabs.length; t++) {
         tabs[t].className = tabs[t].getAttribute("data-ftarget") === activeFleetTarget ? "active" : "";
@@ -6393,6 +6429,7 @@ body { background: var(--bg); color: var(--text); }
         if (ws) { ws.onclose = ws.onerror = null; try { ws.close(); } catch (_) {} ws = null; }
         sid = null; pendingIce = [];
       }
+      window.__closeDuckCam = closeDuckCam;
 
       function openDuckCam() {
         closeDuckCam();
@@ -6483,9 +6520,74 @@ body { background: var(--bg); color: var(--text); }
           closeDuckCam();
           toast("已切回 CARLA 3D 俯视画面", "ok");
         } else {
+          if (typeof window.__closeRcCam === "function") { window.__closeRcCam(); }
           openDuckCam();
         }
       });
+    })();
+
+    /* ---- RC Car Front Camera Toggle (/camera?src=rc) & Car Manual Teleop ---- */
+    (function initCarTeleopAndRcCam() {
+      var rcCamBtn = $("btnRcCam"), img = $("cam"), badge = $("camBadge");
+      var rcCamActive = false;
+      function closeRcCam() {
+        if (!rcCamActive) { return; }
+        rcCamActive = false;
+        if (rcCamBtn) { rcCamBtn.classList.remove("on"); }
+      }
+      window.__closeRcCam = closeRcCam;
+      if (rcCamBtn && img) {
+        rcCamBtn.addEventListener("click", function () {
+          rcCamActive = !rcCamActive;
+          rcCamBtn.classList.toggle("on", rcCamActive);
+          if (rcCamActive) {
+            if (typeof window.__closeDuckCam === "function") { window.__closeDuckCam(); }
+            img.src = "/camera?src=rc&t=" + Date.now();
+            if (badge) { badge.textContent = "RC 车视角"; badge.className = "badge ok"; }
+            toast("已切换至 RC 车前视画面（需先连接 RC 车）", "ok");
+          } else {
+            img.src = "/camera?t=" + Date.now();
+            if (badge) { badge.textContent = "3D 俯视"; badge.className = "badge ok"; }
+            toast("已切回 CARLA 3D 俯视画面", "ok");
+          }
+        });
+      }
+      var box = $("carTeleopBox");
+      if (!box) { return; }
+      var holdTimer = null, holdBtn = null;
+      var ROS_MAP = { fwd: [0.15, 0], back: [-0.10, 0], left: [0, 0.7], right: [0, -0.7], stop: [0, 0] };
+      var RC_MAP  = { fwd: [0.35, 0], back: [-0.25, 0], left: [0, 0.8], right: [0, -0.8], stop: [0, 0] };
+      function sendCarVel(v, w) {
+        var isRc = (activeFleetTarget === "rc_car");
+        var url = isRc ? "/api/real_cars/rc_teleop" : "/api/real_cars/ros_teleop";
+        var body = isRc ? { linear: v, angular: w } : { v: v, w: w };
+        fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(function () {});
+      }
+      function stopCarHold() {
+        if (holdTimer) { clearInterval(holdTimer); holdTimer = null; }
+        if (holdBtn) { holdBtn.classList.remove("held"); holdBtn = null; }
+        sendCarVel(0, 0);
+      }
+      var btns = box.querySelectorAll("[data-ctel]");
+      for (var i = 0; i < btns.length; i++) {
+        (function (b) {
+          var k = b.getAttribute("data-ctel");
+          if (k === "stop") { b.addEventListener("click", stopCarHold); return; }
+          b.addEventListener("pointerdown", function (e) {
+            if (e.button) { return; }
+            e.preventDefault();
+            stopCarHold();
+            try { b.setPointerCapture(e.pointerId); } catch (_) {}
+            b.classList.add("held");
+            holdBtn = b;
+            var vw = (activeFleetTarget === "rc_car" ? RC_MAP : ROS_MAP)[k] || [0, 0];
+            sendCarVel(vw[0], vw[1]);
+            holdTimer = setInterval(function () { sendCarVel(vw[0], vw[1]); }, 100);
+          });
+          b.addEventListener("lostpointercapture", stopCarHold);
+        })(btns[i]);
+      }
+      window.addEventListener("blur", function () { if (holdTimer) { stopCarHold(); } });
     })();
     on("btnToggleRcCfg", "click", function () {
       var box = $("fleetRcBox");
@@ -8440,7 +8542,8 @@ body { background: var(--bg); color: var(--text); }
         rosLink.route + " · " + (rosLink.route_idx || 0) + "/" + (rosLink.route_total || 0) + " · 第 " + (rosLink.cycle || 0) + " 圈",
         rosLink.task_label || "");
     }
-    addRow(rosBox, "实时速度", rosOn ? "ok" : "unknown", rosOn ? (fmt(ros.v || 0, 2) + " m/s") : "—", rosOn ? (fmt((ros.v || 0) * 3.6, 1) + " km/h") : "");
+    addRow(rosBox, "实时速度", rosOn ? "ok" : "unknown", rosOn ? (fmt(ros.v || 0, 2) + " m/s") : "—",
+      rosOn ? (fmt((ros.v || 0) * 3.6, 1) + " km/h" + (rosLink.connected ? (" · ω=" + fmt(rosLink.vel_w || 0, 2) + " rad/s") : "")) : "");
     addRow(rosBox, "航向角", rosOn ? "ok" : "unknown", rosOn ? fmtDeg(ros.yaw) : "—");
     addRow(rosBox, "场地坐标 (1×)", rosOn ? "ok" : "unknown", rosOn ? ("(" + fmt(ros.x, 2) + ", " + fmt(ros.y, 2) + ") m") : "—", rosOn ? ("数字孪生 (" + fmt(ros.map_x, 1) + ", " + fmt(ros.map_y, 1) + ")") : "");
     var rosBat = (ros && ros.battery !== null && ros.battery !== undefined) ? Number(ros.battery) : null;
@@ -8460,10 +8563,15 @@ body { background: var(--bg); color: var(--text); }
       rcLink.connected ? ("已直连 " + rcLink.url) : (rcLink.enabled ? ("连接中 " + rcLink.url) : "未启用直连（演示/上报模式）"),
       rcLink.last_error || "");
     if (rcLink.connected) {
-      addRow(rcBox, "循迹 / 红绿灯", rcLink.looping ? "ok" : "unknown",
-        (rcLink.looping ? ("循环中 · 第 " + (rcLink.lap || 1) + " 圈") : (rcLink.nav_state || "待命")) + " · 红绿灯配置 " + (rcLink.tl_count || 0) + " 处");
+      var tlZh = { RED: "红灯", GREEN: "绿灯", YELLOW: "黄灯", NONE: "无灯" }[rcLink.tl_light] || "无灯";
+      var actZh = { RIGHT_EXEMPT: "右转豁免", RED_WAIT: "红灯等待", RED_APPROACH: "红灯减速", GREEN_GO: "绿灯放行", CLEARED: "已放行", WATCHING: "路口看灯" }[rcLink.tl_action] || "";
+      addRow(rcBox, "循迹圈数 / 状态", rcLink.looping ? "ok" : "unknown",
+        (rcLink.looping ? ("循环中 · 第 " + (rcLink.lap || 1) + " 圈") : (rcLink.nav_state || "待命")) + (rcLink.relocalizing ? " · 重定位中" : ""));
+      addRow(rcBox, "CSI 红绿灯识别", rcLink.tl_light === "RED" ? "warn" : (rcLink.tl_light === "GREEN" ? "ok" : "unknown"),
+        tlZh + (rcLink.tl_area ? (" (" + rcLink.tl_area + "px)") : "") + " · 已标注 " + (rcLink.tl_count || 0) + " 处",
+        actZh ? ((rcLink.tl_name || "") + " " + actZh) : "");
       if (rcLink.last_voice_text) {
-        addRow(rcBox, "最新语音播报", "ok", rcLink.last_voice_text);
+        addRow(rcBox, "最新语音播报", "ok", rcLink.last_voice_text, rcLink.voice_device || "");
       }
     }
     addRow(rcBox, "当前车速", rcOn ? "ok" : "unknown", rcOn ? (fmt(rc.v || 0, 2) + " m/s") : "—", rcOn ? (fmt((rc.v || 0) * 3.6, 1) + " km/h") : "");

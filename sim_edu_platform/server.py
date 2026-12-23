@@ -262,9 +262,17 @@ RC_LINK_CFG = {
     "looping": False,
     "lap": 0,
     "tl_count": 0,
+    "tl_light": "NONE",
+    "tl_action": "",
+    "tl_name": "",
+    "tl_area": 0,
     "nav_state": "",
+    "relocalizing": False,
     "last_voice_text": "",
+    "voice_device": "",
 }
+RC_TELEOP_LOCK = threading.Lock()
+RC_TELEOP_STATE = {"v": 0.0, "w": 0.0, "ts": 0.0}
 
 
 def _forward_cmd_to_rc_car(cmd: dict):
@@ -420,14 +428,21 @@ def _rc_link_worker(stop_evt: threading.Event):
             })
             with RC_LINK_LOCK:
                 rt = cached_nav.get("route") or {}
+                ts_tl = cached_nav.get("tl_state") or {}
                 RC_LINK_CFG["connected"] = True
                 RC_LINK_CFG["last_error"] = ""
                 RC_LINK_CFG["last_ok_ts"] = time.time()
                 RC_LINK_CFG["looping"] = bool(rt.get("looping"))
                 RC_LINK_CFG["lap"] = int(rt.get("lap", 0) or 0)
                 RC_LINK_CFG["tl_count"] = int(cached_nav.get("tl_count", 0) or 0)
+                RC_LINK_CFG["tl_light"] = str(ts_tl.get("light") or "NONE")
+                RC_LINK_CFG["tl_action"] = str(ts_tl.get("action") or "")
+                RC_LINK_CFG["tl_name"] = str(ts_tl.get("tl_name") or "")
+                RC_LINK_CFG["tl_area"] = int(ts_tl.get("area", 0) or 0)
                 RC_LINK_CFG["nav_state"] = str(cached_nav.get("state") or "")
+                RC_LINK_CFG["relocalizing"] = bool(cached_nav.get("relocalizing"))
                 RC_LINK_CFG["last_voice_text"] = str(cached_nav.get("last_voice_text") or "")[:80]
+                RC_LINK_CFG["voice_device"] = str(cached_nav.get("voice_device") or "")
         except Exception as exc:
             with RC_LINK_LOCK:
                 RC_LINK_CFG["connected"] = False
@@ -460,6 +475,30 @@ def _configure_rc_link(body: dict) -> dict:
         return dict(RC_LINK_CFG)
 
 
+def _send_rc_teleop(linear: float, angular: float) -> dict:
+    v = max(-0.8, min(0.8, round(float(linear), 3)))
+    w = max(-1.5, min(1.5, round(float(angular), 3)))
+    with RC_TELEOP_LOCK:
+        RC_TELEOP_STATE.update({"v": v, "w": w, "ts": time.time()})
+    with RC_LINK_LOCK:
+        enabled = RC_LINK_CFG["enabled"]
+        base = RC_LINK_CFG["url"].rstrip("/")
+    if not enabled:
+        return {"ok": True, "forwarded": False, "mode": "sim", "linear": v, "angular": w}
+    try:
+        req = urllib.request.Request(
+            base + "/api/control",
+            data=json.dumps({"mode": "MANUAL", "linear": v, "angular": w}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=0.9) as resp:
+            resp.read()
+        return {"ok": True, "forwarded": True, "mode": "live", "linear": v, "angular": w}
+    except Exception as exc:
+        return {"ok": False, "forwarded": False, "error": str(exc)[:100]}
+
+
 # ROS Car (FishBot V2 demo_teach/web_dashboard.py :8080) direct HTTP bridge
 ROS_LINK_LOCK = threading.Lock()
 ROS_LINK_STOP = threading.Event()
@@ -475,10 +514,41 @@ ROS_LINK_CFG = {
     "route_idx": 0,
     "route_total": 0,
     "cycle": 0,
+    "reverse": False,
+    "vel_w": 0.0,
+    "peers_count": 0,
     "battery_voltage": None,
+    "battery_current": None,
     "battery_status": "",
     "last_log": "",
+    "recent_logs": [],
 }
+ROS_TELEOP_LOCK = threading.Lock()
+ROS_TELEOP_STATE = {"v": 0.0, "w": 0.0, "ts": 0.0}
+
+
+def _send_ros_teleop(v_in: float, w_in: float) -> dict:
+    v = max(-0.35, min(0.35, round(float(v_in), 3)))
+    w = max(-1.5, min(1.5, round(float(w_in), 3)))
+    with ROS_TELEOP_LOCK:
+        ROS_TELEOP_STATE.update({"v": v, "w": w, "ts": time.time()})
+    with ROS_LINK_LOCK:
+        enabled = ROS_LINK_CFG["enabled"]
+        base = ROS_LINK_CFG["url"].rstrip("/")
+    if not enabled:
+        return {"ok": True, "forwarded": False, "mode": "sim", "v": v, "w": w}
+    try:
+        req = urllib.request.Request(
+            base + "/api/cmd_vel",
+            data=json.dumps({"v": v, "w": w}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=0.9) as resp:
+            resp.read()
+        return {"ok": True, "forwarded": True, "mode": "live", "v": v, "w": w}
+    except Exception as exc:
+        return {"ok": False, "forwarded": False, "error": str(exc)[:100]}
 
 
 def _forward_cmd_to_ros_car(cmd: dict):
@@ -553,11 +623,13 @@ def _ros_link_worker(stop_evt: threading.Event):
             })
             with ROS_LINK_LOCK:
                 logs = data.get("logs") or []
-                last_log = ""
-                if isinstance(logs, list) and logs:
-                    tail = logs[-1]
-                    if isinstance(tail, dict):
-                        last_log = f"[{tail.get('ts', '')}] {tail.get('msg', '')}"[:90]
+                recent_logs = []
+                if isinstance(logs, list):
+                    for tail in logs[-5:]:
+                        if isinstance(tail, dict):
+                            recent_logs.append(f"[{tail.get('ts', '')}] {tail.get('msg', '')}"[:90])
+                last_log = recent_logs[-1] if recent_logs else ""
+                peers = data.get("peers") or {}
                 ROS_LINK_CFG["connected"] = True
                 ROS_LINK_CFG["last_error"] = ""
                 ROS_LINK_CFG["last_ok_ts"] = time.time()
@@ -566,10 +638,16 @@ def _ros_link_worker(stop_evt: threading.Event):
                 ROS_LINK_CFG["route_idx"] = int(task.get("route_idx", 0) or 0)
                 ROS_LINK_CFG["route_total"] = int(task.get("route_total", 0) or 0)
                 ROS_LINK_CFG["cycle"] = int(task.get("cycle", 0) or 0)
+                ROS_LINK_CFG["reverse"] = bool(task.get("reverse"))
+                ROS_LINK_CFG["vel_w"] = round(float(vel.get("w", 0.0) or 0.0), 3)
+                ROS_LINK_CFG["peers_count"] = len(peers) if isinstance(peers, dict) else 0
                 bv = bat.get("voltage")
+                bc = bat.get("current")
                 ROS_LINK_CFG["battery_voltage"] = round(float(bv), 2) if isinstance(bv, (int, float)) else None
+                ROS_LINK_CFG["battery_current"] = round(float(bc), 2) if isinstance(bc, (int, float)) else None
                 ROS_LINK_CFG["battery_status"] = str(bat.get("status") or "")
                 ROS_LINK_CFG["last_log"] = last_log
+                ROS_LINK_CFG["recent_logs"] = recent_logs
         except Exception as exc:
             with ROS_LINK_LOCK:
                 ROS_LINK_CFG["connected"] = False
@@ -896,6 +974,22 @@ def _real_car_demo_worker(stop_evt: threading.Event):
                     u["label"] = lbl
                     u["state"] = st
                     _record_real_car_feedback({"id": cid, "cmd_id": cid_cmd, "action": act, "status": "running", "state": st, "message": f"已接收指令，正在{st} ({gx:.2f}, {gy:.2f})"})
+
+            if cid in ("ros_car", "rc_car"):
+                tlock = ROS_TELEOP_LOCK if cid == "ros_car" else RC_TELEOP_LOCK
+                tstate = ROS_TELEOP_STATE if cid == "ros_car" else RC_TELEOP_STATE
+                with tlock:
+                    tv, tw, tts = float(tstate["v"]), float(tstate["w"]), float(tstate["ts"])
+                if (now - tts) < 0.65 and (abs(tv) > 0.01 or abs(tw) > 0.02):
+                    u["yaw"] = (u["yaw"] + tw * dt * 1.4) % (2 * math.pi)
+                    u["x"] = max(0.35, min(7.15, u["x"] + math.cos(u["yaw"]) * tv * dt * 2.5))
+                    u["y"] = max(0.25, min(3.75, u["y"] + math.sin(u["yaw"]) * tv * dt * 2.5))
+                    u["v"] = round(abs(tv), 2)
+                    u["state"] = "手动遥控中"
+                    u["mode"] = "manual"
+                elif u["mode"] == "manual" and (now - tts) >= 0.65:
+                    u["v"] = 0.0
+                    u["state"] = "手动待命"
 
             if cid == "duck_bot":
                 with DUCK_BRIDGE.pad_lock:
@@ -1363,6 +1457,43 @@ class SimEduHandler(http.server.BaseHTTPRequestHandler):
         if parsed.path == "/camera":
             qs = urllib.parse.parse_qs(parsed.query)
             src = (qs.get("src") or [""])[0]
+            if src == "rc":
+                with RC_LINK_LOCK:
+                    rc_url = RC_LINK_CFG["url"].rstrip("/")
+                    rc_en = RC_LINK_CFG["enabled"]
+                if not rc_en:
+                    self._send_json(503, {"ok": False, "error": "RC 车尚未开启直连"})
+                    return
+                try:
+                    pu = urllib.parse.urlparse(rc_url)
+                    conn = http.client.HTTPConnection(pu.hostname or "127.0.0.1", pu.port or 80, timeout=10.0)
+                    conn.request("GET", "/api/camera/stream")
+                    resp = conn.getresponse()
+                    if resp.status == 200:
+                        self.send_response(200)
+                        for k, v in resp.getheaders():
+                            if k.lower() in ("content-type", "cache-control", "pragma"):
+                                self.send_header(k, v)
+                        self.send_header("Connection", "close")
+                        self.end_headers()
+                        try:
+                            while True:
+                                chunk = resp.read1(8192) if hasattr(resp, "read1") else resp.read(4096)
+                                if not chunk:
+                                    break
+                                self.wfile.write(chunk)
+                                self.wfile.flush()
+                        except Exception:
+                            pass
+                        finally:
+                            conn.close()
+                        return
+                    conn.close()
+                except Exception as exc:
+                    self._send_json(503, {"ok": False, "error": f"RC 车摄像头不可达: {exc}"})
+                    return
+                self._send_json(503, {"ok": False, "error": "RC 车摄像头未就绪"})
+                return
             if src not in ("apollo", "front_6mm", "perception"):
                 try:
                     conn = http.client.HTTPConnection("127.0.0.1", 18085, timeout=15.0)
@@ -1483,6 +1614,26 @@ class SimEduHandler(http.server.BaseHTTPRequestHandler):
                 body = json.loads(raw.decode("utf-8", errors="replace"))
                 cfg = _configure_ros_link(body)
                 self._send_json(200, {"ok": True, "ros_link": cfg})
+            except Exception as exc:
+                self._send_json(400, {"ok": False, "error": str(exc)})
+            return
+        if parsed.path == "/api/real_cars/ros_teleop":
+            length = int(self.headers.get("Content-Length", "0") or "0")
+            raw = self.rfile.read(length) if length > 0 else b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8", errors="replace"))
+                res = _send_ros_teleop(float(body.get("v", 0.0)), float(body.get("w", 0.0)))
+                self._send_json(200 if res.get("ok") else 503, res)
+            except Exception as exc:
+                self._send_json(400, {"ok": False, "error": str(exc)})
+            return
+        if parsed.path == "/api/real_cars/rc_teleop":
+            length = int(self.headers.get("Content-Length", "0") or "0")
+            raw = self.rfile.read(length) if length > 0 else b"{}"
+            try:
+                body = json.loads(raw.decode("utf-8", errors="replace"))
+                res = _send_rc_teleop(float(body.get("linear", body.get("v", 0.0))), float(body.get("angular", body.get("w", 0.0))))
+                self._send_json(200 if res.get("ok") else 503, res)
             except Exception as exc:
                 self._send_json(400, {"ok": False, "error": str(exc)})
             return

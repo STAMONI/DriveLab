@@ -73,7 +73,8 @@ python3 server.py --port 8099 --demo
 
 2. **RC 车（Jetson Bronco C63A · VoxGuard `:8080`）**
    - 在「展示台 → 实车连接 ▾」填入车端地址（如 `http://192.168.50.2:8080`）点击「连接」；
-   - 后端自动 5 Hz 轻量轮询 `/api/fast_pose`、1 Hz 同步 `/api/nav/status`，控制指令对接 `/api/control`、`/api/route/loop`、`/api/nav/cancel` 与 `/api/estop`。
+   - 后端自动 5 Hz 轻量轮询 `/api/fast_pose`、1 Hz 同步 `/api/nav/status`（循迹圈数、CSI 红绿灯实时识别与离线语音播报文本），控制指令对接 `/api/route/loop`（带 `motion_confirmed` 安全确认）、`/api/control`（含按住遥控）、`/api/nav/cancel`、`/api/nav/relocalize`、`/api/voice/test` 与 `/api/estop`；
+   - 点击右上角 **`RC视角`** 可直接拉取车端 `/api/camera/stream` 前视画面（含红绿灯/车道线叠层）。
 
 3. **机械鸭（Microduck R17 · `Microduck-Console-Studio-V260`）**
    - 在本机（或通过 SSH `-R 8091:127.0.0.1:8091` 转发）启动鸭子中控：
