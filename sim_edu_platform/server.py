@@ -4,7 +4,7 @@
 Runs on port :8099 (isolated from :8090 DreamView, :8095 ctl, :8098 Monitor).
 Transparently proxies live CARLA 1.0 + DriveCore bridge APIs, 10Hz SSE stream,
 and MJPEG camera feed from :8090 while sanitizing all user-visible 'Apollo' /
-'DreamView' / 'CyberRT' branding into 'DriveCore' / '仿真测试展示平台' / '消息总线'.
+'DreamView' / 'CyberRT' branding into 'DriveCore' / '展示平台' / '消息总线'.
 """
 
 import argparse
@@ -103,7 +103,7 @@ SAFE_TEXT_SUBS = [
     (re.compile(r"\bAPOLLO\b"), "DRIVECORE"),
     (re.compile(r"/apollo/"), "/drivecore/"),
     (re.compile(r"/apollo_workspace/[^\s\"']+"), "/drivecore/scenarios"),
-    (re.compile(r"\bDreamView\+?\b", re.IGNORECASE), "DriveCore 仿真测试展示平台"),
+    (re.compile(r"\bDreamView\+?\b", re.IGNORECASE), "DriveCore 展示平台"),
     (re.compile(r"\bCyberRT\b", re.IGNORECASE), "消息总线"),
     (re.compile(r"纯\s*Apollo", re.IGNORECASE), "DriveCore 仿真"),
     (re.compile(r"apollo-local"), "drivecore-node"),
@@ -1753,7 +1753,7 @@ def main() -> None:
 
     http.server.ThreadingHTTPServer.allow_reuse_address = True
     with http.server.ThreadingHTTPServer((args.host, args.port), SimEduHandler) as httpd:
-        print(f"[仿真测试展示平台] Serving {WEB_DIR} on http://127.0.0.1:{args.port}/ (upstream -> {UPSTREAM_HOST}:{UPSTREAM_PORT}, offline map cache enabled)")
+        print(f"[展示平台] Serving {WEB_DIR} on http://127.0.0.1:{args.port}/ (upstream -> {UPSTREAM_HOST}:{UPSTREAM_PORT}, offline map cache enabled)")
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
