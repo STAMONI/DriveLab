@@ -32,6 +32,8 @@ PHRASES = {
     'dropoff': '正在送货卸货，请稍候。',
     'shuttle': '正在接驳站点停靠，请上下车。',
     'charging': '正在无线充电，请稍候。',
+    'parallel_shuttle': '收到接驳请求，正在等待行人。',
+    'dropoff_shuttle': '送达行人和货物。',
 }
 
 DEFAULT_VOICE_URL = 'wss://openspeech.bytedance.com/api/v3/duplex/realtime/dialogue'
@@ -201,16 +203,19 @@ def main():
     ap = argparse.ArgumentParser(description='生成示教播报 WAV（默认豆包音色）')
     ap.add_argument('--engine', choices=('doubao', 'espeak'), default='doubao')
     ap.add_argument('--speaker', default=os.environ.get('DOUBAO_VOICE_SPEAKER', DEFAULT_VOICE_SPEAKER))
+    ap.add_argument('--only', nargs='*', default=None, help='仅生成指定名称的语音（默认全量）')
     args = ap.parse_args()
 
+    phrases = ({k: PHRASES[k] for k in args.only if k in PHRASES}
+               if args.only else PHRASES)
     out = Path(__file__).resolve().parent / 'audio'
     out.mkdir(exist_ok=True)
 
     trigger_pcm = _espeak_pcm16_16k_batch({'trigger': '请播报'})['trigger']
 
     if args.engine == 'espeak':
-        prompts = _espeak_pcm16_16k_batch(PHRASES)
-        for name, text in PHRASES.items():
+        prompts = _espeak_pcm16_16k_batch(phrases)
+        for name, text in phrases.items():
             dur = _write_wav(out / f'{name}.wav', prompts[name])
             print(f'[espeak] {name}: {dur:.2f}s {text}')
         return
@@ -220,7 +225,7 @@ def main():
     proto_ver = os.environ.get('DOUBAO_VOICE_PROTO_VER', DEFAULT_VOICE_PROTO_VER).strip()
 
     async def _run():
-        for name, text in PHRASES.items():
+        for name, text in phrases.items():
             pcm_16k, said = await _doubao_synthesize_one(
                 text, trigger_pcm, url, api_key, args.speaker, proto_ver)
             dur = _write_wav(out / f'{name}.wav', pcm_16k)

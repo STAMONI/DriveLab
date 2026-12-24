@@ -88,8 +88,8 @@ class ControllerTests(unittest.TestCase):
             {'x': -1.90, 'y': -2.55, 'yaw': -2.63, 'reverse': True, 't': 12.0},
         ]
         out = apply_fixed_dock(pts)
-        self.assertEqual(out[-1]['x'], -1.749)
-        self.assertEqual(out[-1]['y'], -2.4645)
+        self.assertEqual(out[-1]['x'], -1.7227)
+        self.assertEqual(out[-1]['y'], -2.45)
         self.assertTrue(out[-1]['reverse'])
         self.assertFalse(out[-5]['reverse'])
 
@@ -154,6 +154,69 @@ class ControllerTests(unittest.TestCase):
         self.assertGreater(obj._recovery_yaw, 0.0)
         self.assertEqual(actions, [('turn', 'recover_turn')])
 
+    def test_recorded_speed_profile_playback(self):
+        obj = controller([(i * 0.2, 0.) for i in range(8)], False)
+        obj._seg_speeds = [0.12, 0.12, 0.12, 0.30, 0.30, 0.30, 0.30, 0.30]
+        obj._route = {'use_recorded_speed': True}
+        v0, _ = TeachPlayer._pure_pursuit(obj, 0., 0., 0.)
+        self.assertAlmostEqual(v0, 0.12, places=3)
+        obj._seg_i = 5
+        for _ in range(10):
+            v1, _ = TeachPlayer._pure_pursuit(obj, 1.0, 0., 0.)
+        self.assertAlmostEqual(v1, 0.30, places=3)
+
+    def test_deck_excludes_route_4_until_frontend_command(self):
+        r1 = {'name': 'route_1.json', 'deck_exclude': False}
+        r4 = {'name': 'route_4.json', 'deck_exclude': True}
+        obj = SimpleNamespace(
+            deck_routes=[r1], route_map={'route_1.json': r1, 'route_4.json': r4},
+            _deck=[], _queued_route=None, _state='cycle_wait', _plan_next=0.0,
+            _stop=lambda: None, get_logger=lambda: SimpleNamespace(info=lambda _: None, warning=lambda _: None),
+        )
+        for _ in range(5):
+            self.assertEqual(TeachPlayer._next_route(obj)['name'], 'route_1.json')
+        TeachPlayer._on_command(obj, SimpleNamespace(data='run_route:route_4.json'))
+        self.assertEqual(obj._state, 'idle')
+        self.assertEqual(TeachPlayer._next_route(obj)['name'], 'route_4.json')
+
+    def test_pickup_and_dropoff_trigger_voice_announcements(self):
+        spoken = []
+        for etype in ('pickup', 'dropoff'):
+            obj = SimpleNamespace(
+                _event_i=0, _pose=(0., 0., 0.), _route_idx=0, _seg_i=0,
+                _route_events=[{'type': etype, 'x': 0., 'y': 0., 'wait_s': 3.0}],
+                _speech_clips={'pickup': b'1', 'dropoff': b'2'},
+                _stop=lambda: None,
+                _announce=lambda k, s: spoken.append((k, s)),
+                get_logger=lambda: SimpleNamespace(info=lambda _: None),
+            )
+            self.assertTrue(TeachPlayer._maybe_trigger_event(obj, 100.0))
+        self.assertEqual(spoken, [('pickup', 'wait_event'), ('dropoff', 'wait_event')])
+
+    def test_shuttle_only_stops_when_pedestrian_requested(self):
+        spoken = []
+        r2 = {'name': 'route_2.json', 'events': [{'type': 'shuttle', 'x': 0., 'y': 0., 'wait_s': 20.0}]}
+        obj = SimpleNamespace(
+            shuttle_routes=[r2], route_map={'route_2.json': r2},
+            _shuttle_idx=0, _shuttle_requested=False, _queued_route=None,
+            _state='cycle_wait', _plan_next=0.0,
+            _event_i=0, _pose=(0., 0., 0.), _route_idx=0, _seg_i=0,
+            _route_events=r2['events'], _speech_clips={'shuttle': b'1'},
+            _stop=lambda: None,
+            _announce=lambda k, s: spoken.append((k, s)),
+            get_logger=lambda: SimpleNamespace(info=lambda _: None, warning=lambda _: None),
+        )
+        # 未打车时跳过接驳点
+        self.assertFalse(TeachPlayer._maybe_trigger_event(obj, 100.0))
+        self.assertEqual(spoken, [])
+        # 前端触发接驳打车后，立即派发并在接驳点停车播报
+        TeachPlayer._on_command(obj, SimpleNamespace(data='run_shuttle'))
+        self.assertTrue(obj._shuttle_requested)
+        self.assertEqual(obj._queued_route['name'], 'route_2.json')
+        obj._event_i = 0
+        self.assertTrue(TeachPlayer._maybe_trigger_event(obj, 100.0))
+        self.assertEqual(spoken, [('shuttle', 'wait_event')])
+
     def test_recorded_route_ideal_kinematic_replay(self):
         doc = json.loads((Path(__file__).parent / 'routes/route_1.json').read_text())
         pts = doc['points']
@@ -181,6 +244,42 @@ class ControllerTests(unittest.TestCase):
             cursor = end
         self.assertLess(max_error, .20)
         print(f'Ideal replay: {total_steps*.05:.1f}s, max distance to sampled points {max_error:.3f}m')
+
+    def test_parallel_start_waits_and_announces_custom_speech(self):
+        announced = []
+        stopped = []
+        obj = SimpleNamespace(
+            _pose=(-1.98, -2.95, 2.27),
+            _route_events=[{'type': 'parallel_start', 'x': -1.98, 'y': -2.95,
+                            'wait_s': 30.0, 'speech': 'parallel_shuttle'}],
+            _event_i=0, _route={'use_recorded_speed': True},
+            parallel_speed=0.24, max_speed=0.22,
+            _speech_clips={'parallel_shuttle': b'\x00\x00'},
+            _stop=lambda: stopped.append(True),
+            _announce=lambda name, nxt: announced.append((name, nxt)),
+            get_logger=lambda: SimpleNamespace(info=lambda m: None),
+        )
+        paused = TeachPlayer._maybe_trigger_event(obj, 100.0)
+        self.assertTrue(paused)
+        self.assertEqual(obj._state, 'wait_event')
+        self.assertEqual(obj._deadline, 130.0)
+        self.assertEqual(announced, [('parallel_shuttle', 'wait_event')])
+
+    def test_event_custom_speech_overrides_default_type(self):
+        announced = []
+        obj = SimpleNamespace(
+            _pose=(-4.50, -0.64, -0.92),
+            _route_events=[{'type': 'dropoff', 'x': -4.50, 'y': -0.64,
+                            'wait_s': 3.0, 'speech': 'dropoff_shuttle'}],
+            _event_i=0, _route={}, max_speed=0.22,
+            _speech_clips={'dropoff': b'\x00', 'dropoff_shuttle': b'\x00'},
+            _stop=lambda: None,
+            _announce=lambda name, nxt: announced.append((name, nxt)),
+            get_logger=lambda: SimpleNamespace(info=lambda m: None),
+        )
+        paused = TeachPlayer._maybe_trigger_event(obj, 10.0)
+        self.assertTrue(paused)
+        self.assertEqual(announced, [('dropoff_shuttle', 'wait_event')])
 
 
 if __name__ == '__main__':

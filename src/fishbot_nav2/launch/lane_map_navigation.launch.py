@@ -25,7 +25,7 @@ from launch.substitutions import LaunchConfiguration
 
 def generate_launch_description():
     pkg_share = get_package_share_directory('fishbot_nav2')
-    map_yaml = os.path.join(pkg_share, 'maps', 'slam_clean_map.yaml')
+    map_yaml = os.path.join(pkg_share, 'maps', 'slam_with_bar.yaml')
 
     use_sim_time = LaunchConfiguration('use_sim_time', default='False')
     rviz = LaunchConfiguration('rviz', default='true')

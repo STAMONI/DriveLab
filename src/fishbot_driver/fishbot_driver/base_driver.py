@@ -180,10 +180,10 @@ class FishBotBaseDriver(Node):
         self.robot_proto.robot_config.callback = self.robot_config_callback
 
         self.declare_parameter("scan_mask_enabled", True)
-        self.declare_parameter("scan_mask_min_deg", 46.0)
-        self.declare_parameter("scan_mask_max_deg", 122.0)
-        self.declare_parameter("scan_mask_max_range", 0.32)
-        self.declare_parameter("cable_mask_enabled", True)
+        self.declare_parameter("scan_mask_min_deg", 16.0)
+        self.declare_parameter("scan_mask_max_deg", 38.0)
+        self.declare_parameter("scan_mask_max_range", 0.215)
+        self.declare_parameter("cable_mask_enabled", False)
         self.declare_parameter("cable_mask_min_deg", -19.0)
         self.declare_parameter("cable_mask_max_deg", -9.0)
         self.declare_parameter("cable_mask_max_range", 0.20)

@@ -334,13 +334,25 @@ class TeachRecorder(Node):
             f'自动 dwell：停 {dwell:.1f} s @ ({sx:.2f},{sy:.2f})')
 
     # -------------------------------------------------------------- 记录
+    def _current_speed(self, x, y):
+        now = time.time()
+        if now - self._last_odom_stamp <= 0.4:
+            return abs(float(self._last_odom_v))
+        if self._last_point is not None and self.points:
+            lx, ly, _ = self._last_point
+            dt = max(0.05, self._now_rel() - float(self.points[-1].get('t', 0.0)))
+            return math.hypot(x - lx, y - ly) / dt
+        return 0.0
+
     def _append_point(self, x, y, yaw):
         rev = bool(self._reverse(x, y))
+        spd = round(self._current_speed(x, y), 3)
         self._last_point = (x, y, yaw)
         self.points.append({
             'x': round(float(x), 4),
             'y': round(float(y), 4),
             'yaw': round(float(yaw), 4),
+            'v': spd,
             'reverse': rev,
             't': round(self._now_rel(), 3),
         })

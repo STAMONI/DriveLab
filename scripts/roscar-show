@@ -1,0 +1,198 @@
+#!/usr/bin/env bash
+# DriveLab-roscar 展览一键启动/停止/状态管理脚本
+# 用法：
+#   roscar-show start [--mock] [--no-rviz] [--cycles N]
+#   roscar-show stop
+#   roscar-show status
+#   roscar-show logs [driver|nav2|broadcaster|dashboard|player]
+#   roscar-show install
+
+set -o pipefail
+
+# 解析真实脚本路径（兼容软链接）
+SRC_PATH="${BASH_SOURCE[0]}"
+while [ -L "$SRC_PATH" ]; do
+    DIR="$(cd -P "$(dirname "$SRC_PATH")" && pwd)"
+    SRC_PATH="$(readlink "$SRC_PATH")"
+    [[ "$SRC_PATH" != /* ]] && SRC_PATH="$DIR/$SRC_PATH"
+done
+SCRIPT_DIR="$(cd -P "$(dirname "$SRC_PATH")" && pwd)"
+WS_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+RUN_DIR="/tmp/roscar-show"
+PID_FILE="$RUN_DIR/pids"
+mkdir -p "$RUN_DIR"
+
+_load_env() {
+    # 确保使用系统 Python 3.10，避免 conda base (3.13) 冲突
+    export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:$HOME/.local/bin"
+    export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-42}"
+    export ROS_LOCALHOST_ONLY="${ROS_LOCALHOST_ONLY:-0}"
+    if [ "${XDG_SESSION_TYPE:-}" = "wayland" ] && [ -z "${QT_QPA_PLATFORM:-}" ]; then
+        export QT_QPA_PLATFORM=xcb
+    fi
+    # shellcheck disable=SC1091
+    source /opt/ros/humble/setup.bash
+    if [ -f "$WS_DIR/install/setup.bash" ]; then
+        # shellcheck disable=SC1091
+        source "$WS_DIR/install/setup.bash"
+    else
+        echo "错误：未找到 $WS_DIR/install/setup.bash，请先编译工作空间。" >&2
+        exit 1
+    fi
+    if [ -f "$WS_DIR/demo_teach/doubao_config.env" ]; then
+        # shellcheck disable=SC1091
+        source "$WS_DIR/demo_teach/doubao_config.env"
+    fi
+}
+
+_stop_all() {
+    if [ -f "$PID_FILE" ]; then
+        while read -r name pid; do
+            [ -z "$pid" ] && continue
+            if kill -0 "$pid" 2>/dev/null; then
+                echo "停止 $name (PID=$pid)..."
+                kill -TERM "$pid" 2>/dev/null || true
+            fi
+        done < "$PID_FILE"
+        sleep 1
+        while read -r name pid; do
+            [ -z "$pid" ] && continue
+            kill -9 "$pid" 2>/dev/null || true
+        done < "$PID_FILE"
+        rm -f "$PID_FILE"
+    fi
+    pkill -f "demo_teach/teach_player.py|demo_teach/web_dashboard.py|fishbot_multi/pose_broadcaster" 2>/dev/null || true
+    # 下发零速兜底停车
+    if command -v ros2 >/dev/null 2>&1; then
+        timeout 2 ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.0}, angular: {z: 0.0}}" >/dev/null 2>&1 || true
+    fi
+}
+
+cmd_install() {
+    mkdir -p "$HOME/.local/bin"
+    ln -sf "$WS_DIR/scripts/roscar-show" "$HOME/.local/bin/roscar-show"
+    ln -sf "$WS_DIR/scripts/stop" "$HOME/.local/bin/stop"
+    chmod +x "$WS_DIR/scripts/roscar-show" "$WS_DIR/scripts/stop"
+    if ! grep -q 'HOME/.local/bin' "$HOME/.bashrc" 2>/dev/null; then
+        echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.bashrc"
+    fi
+    echo "已安装命令：$HOME/.local/bin/roscar-show 与 $HOME/.local/bin/stop"
+    echo "如当前终端找不到命令，请执行：export PATH=\"\$HOME/.local/bin:\$PATH\""
+}
+
+cmd_status() {
+    if [ ! -f "$PID_FILE" ]; then
+        echo "roscar-show 未运行。"
+        return 0
+    fi
+    while read -r name pid; do
+        [ -z "$pid" ] && continue
+        if kill -0 "$pid" 2>/dev/null; then
+            echo "  [运行中] $name (PID=$pid)"
+        else
+            echo "  [已退出] $name (PID=$pid) -> 查看日志: $RUN_DIR/$name.log"
+        fi
+    done < "$PID_FILE"
+    echo "大屏监控地址：http://127.0.0.1:8080"
+}
+
+cmd_logs() {
+    local target="${1:-player}"
+    local logfile="$RUN_DIR/$target.log"
+    if [ ! -f "$logfile" ]; then
+        echo "日志不存在：$logfile（可选：driver / nav2 / broadcaster / dashboard / player）"
+        exit 1
+    fi
+    tail -n 60 -f "$logfile"
+}
+
+cmd_start() {
+    local light_mode="doubao"
+    local rviz_arg="true"
+    local cycles="0"
+    local port="8080"
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --mock)    light_mode="mock"; shift ;;
+            --no-rviz) rviz_arg="false"; shift ;;
+            --cycles)  cycles="$2"; shift 2 ;;
+            --port)    port="$2"; shift 2 ;;
+            *)         echo "未知参数: $1"; exit 1 ;;
+        esac
+    done
+    if [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+        rviz_arg="false"
+    fi
+
+    _load_env
+    _stop_all
+    cd "$WS_DIR" || exit 1
+    : > "$PID_FILE"
+
+    echo "=== 1/5 启动底盘、雷达、相机与音频驱动 ==="
+    ros2 launch fishbot_driver fishbot_driver.launch.py >"$RUN_DIR/driver.log" 2>&1 &
+    echo "driver $!" >> "$PID_FILE"
+
+    for _ in $(seq 1 20); do
+        if ros2 topic list 2>/dev/null | grep -q '^/scan$'; then
+            break
+        fi
+        sleep 0.5
+    done
+
+    echo "=== 2/5 启动定位与导航 (rviz:=$rviz_arg) ==="
+    ros2 launch fishbot_nav2 lane_map_navigation.launch.py "rviz:=$rviz_arg" >"$RUN_DIR/nav2.log" 2>&1 &
+    echo "nav2 $!" >> "$PID_FILE"
+
+    for _ in $(seq 1 24); do
+        if /usr/bin/python3 -c "import rclpy; from tf2_ros import Buffer, TransformListener; rclpy.init(); n=rclpy.create_node('chk'); b=Buffer(); TransformListener(b,n); rclpy.spin_once(n,timeout_sec=0.2); b.lookup_transform('map','base_link',rclpy.time.Time()); n.destroy_node(); rclpy.shutdown()" >/dev/null 2>&1; then
+            break
+        fi
+        sleep 0.5
+    done
+
+    echo "=== 3/5 启动位姿广播 ==="
+    ros2 run fishbot_multi pose_broadcaster --ros-args -p robot_id:=robot1 -p stale_timeout:=60.0 >"$RUN_DIR/broadcaster.log" 2>&1 &
+    echo "broadcaster $!" >> "$PID_FILE"
+
+    echo "=== 4/5 启动展览大屏前端 (http://127.0.0.1:$port) ==="
+    /usr/bin/python3 "$WS_DIR/demo_teach/web_dashboard.py" --port "$port" >"$RUN_DIR/dashboard.log" 2>&1 &
+    echo "dashboard $!" >> "$PID_FILE"
+
+    echo "=== 5/5 启动自动演示 (light_mode=$light_mode, cycles=$cycles) ==="
+    /usr/bin/python3 "$WS_DIR/demo_teach/teach_player.py" \
+        --pose-source tf \
+        --light-mode "$light_mode" \
+        --announce \
+        --cycle-wait 15 \
+        --cycles "$cycles" >"$RUN_DIR/player.log" 2>&1 &
+    local player_pid=$!
+    echo "player $player_pid" >> "$PID_FILE"
+
+    echo ""
+    echo "全部展示服务已启动！"
+    echo "  大屏前端：http://127.0.0.1:$port"
+    echo "  日志目录：$RUN_DIR/"
+    echo "  按 Ctrl+C 可一键安全停车并退出全部服务。"
+    echo ""
+
+    trap 'echo ""; echo "正在安全停车并关闭所有服务..."; _stop_all; exit 0' INT TERM
+    tail -f "$RUN_DIR/player.log" &
+    local tail_pid=$!
+    wait "$player_pid" 2>/dev/null || true
+    kill "$tail_pid" 2>/dev/null || true
+    _stop_all
+}
+
+case "${1:-}" in
+    start)   shift; cmd_start "$@" ;;
+    stop)    _load_env 2>/dev/null || true; _stop_all; echo "已停止全部服务。" ;;
+    status)  cmd_status ;;
+    logs)    shift; cmd_logs "$@" ;;
+    install) cmd_install ;;
+    *)
+        echo "用法: roscar-show {start|stop|status|logs|install}"
+        exit 1
+        ;;
+esac

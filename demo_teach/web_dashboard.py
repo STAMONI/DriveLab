@@ -72,7 +72,7 @@ class DashboardNode(Node):
         self.peers = {}           # robot_id -> {'x':..,'y':..,'yaw':..,'ts':..}
         self.vel = {'v': 0.0, 'w': 0.0, 'ts': 0.0}
         self.battery = {'pct': None, 'voltage': None, 'current': None, 'status': '未知', 'ts': 0.0}
-        self.task = {'state': 'idle', 'label': '未连接任务', 'cycle': 0, 'route': '', 'route_idx': 0, 'route_total': 0, 'reverse': False, 'ts': 0.0}
+        self.task = {'state': 'idle', 'label': '未连接任务', 'cycle': 0, 'route': '', 'route_idx': 0, 'route_total': 0, 'reverse': False, 'shuttle_requested': False, 'ts': 0.0}
         self.logs = deque(maxlen=150)
 
         # 遥控保活（按住方向按钮时由前端心跳续期，超时自动停）
@@ -173,6 +173,7 @@ class DashboardNode(Node):
                 'route_idx': int(d.get('route_idx', 0)),
                 'route_total': int(d.get('route_total', 0)),
                 'reverse': bool(d.get('reverse', False)),
+                'shuttle_requested': bool(d.get('shuttle_requested', False)),
                 'ts': time.time(),
             }
 
@@ -256,20 +257,59 @@ class DashboardNode(Node):
         self.cmd_pub.publish(tw)
 
     def send_task_cmd(self, cmd):
+        now = time.time()
+        with self._lock:
+            task = dict(self.task)
+        subs = self.task_pub.get_subscription_count()
+        online = subs > 0 or (now - task['ts'] <= 3.0)
         m = String()
         m.data = str(cmd)
         self.task_pub.publish(m)
         if cmd == 'stop':
             self.set_manual_vel(0.0, 0.0)
-        self.get_logger().info(f'[前端指令] 发送任务控制: {cmd}')
+        self.get_logger().info(f'[前端指令] 发送任务控制: {cmd} (online={online})')
+        if not online:
+            return {
+                'ok': False,
+                'cmd': cmd,
+                'player_online': False,
+                'state': 'offline',
+                'message': 'teach_player 未运行，请先启动示教调度器',
+            }
+        state = task.get('state', '')
+        if cmd == 'run_shuttle':
+            msg = '已下发：行人接驳打车（路线2），立即执行' if state in ('idle', 'cycle_wait', 'done') else '已预约：行人接驳打车（路线2），本圈完成后执行'
+        elif cmd.startswith('run_route:'):
+            rname = cmd.split(':', 1)[1].strip()
+            msg = f'已下发：执行 {rname}，立即开始' if state in ('idle', 'cycle_wait', 'done') else f'已预约：{rname}，本圈完成后执行'
+        else:
+            msg = f'已下发指令：{cmd}'
+        return {
+            'ok': True,
+            'cmd': cmd,
+            'player_online': True,
+            'state': state,
+            'message': msg,
+        }
 
     def snapshot(self):
         now = time.time()
         with self._lock:
             task = dict(self.task)
+            online = (now - task['ts'] <= 2.5) and task.get('state') != 'offline'
             if now - task['ts'] > 2.5:
                 task['label'] = '未连接任务（空闲）'
                 task['state'] = 'offline'
+            task['player_online'] = online
+            bat = dict(self.battery)
+            in_dock = (
+                self.pose is not None
+                and math.hypot(self.pose['x'] - (-1.755), self.pose['y'] - (-2.470)) <= 0.30
+            )
+            if in_dock:
+                bat['status'] = '正在充电'
+                if task['state'] in ('offline', 'idle', 'cycle_wait', 'done'):
+                    task['label'] = '正在无线充电'
             peers = {k: v for k, v in self.peers.items() if now - v['ts'] <= 5.0}
             return {
                 'map': {
@@ -284,7 +324,7 @@ class DashboardNode(Node):
                 'peers': peers,
                 'routes': self.routes_preview,
                 'vel': self.vel,
-                'battery': self.battery,
+                'battery': bat,
                 'task': task,
                 'logs': list(self.logs)[-80:],
             }
@@ -356,7 +396,10 @@ HTML_PAGE = r"""<!DOCTYPE html>
 <body>
 <header>
   <h1>DriveLab FishBot V2 · 自动驾驶演示监控大屏</h1>
-  <span id="connBadge" class="badge">连接中...</span>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <span id="shuttleBadge" class="badge" style="display:none;background:#78350f;color:#fde68a;border:1px solid #f59e0b;">🙋 接驳点有行人打车 · 正在前往接驳</span>
+    <span id="connBadge" class="badge">连接中...</span>
+  </div>
 </header>
 <main>
   <section class="panel">
@@ -399,8 +442,11 @@ HTML_PAGE = r"""<!DOCTYPE html>
         <div class="taskBtns">
           <button class="btn warn" onclick="sendTask('pause')">⏸ 暂停任务</button>
           <button class="btn ok" onclick="sendTask('resume')">▶ 继续任务</button>
+          <button class="btn" style="background:#451a03;border-color:#d97706;color:#fde68a" onclick="sendTask('run_shuttle')">🙋 行人接驳打车（路线2）</button>
+          <button class="btn" style="background:#172554;border-color:#1d4ed8;color:#bfdbfe" onclick="sendTask('run_route:route_4.json')">🚗 触发路线4（双车协同）</button>
           <button class="btn stop" onclick="sendTask('stop')">⏹ 停止演示任务</button>
         </div>
+        <div id="cmdToast" style="font-size:12px;min-height:18px;margin-top:6px;color:#93c5fd"></div>
       </div>
     </div>
 
@@ -493,8 +539,25 @@ function sendStop() {
   clearInterval(holdTimer); holdTimer = null;
   fetch('/api/cmd_vel', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({v:0, w:0}) });
 }
-function sendTask(cmd) {
-  fetch('/api/task', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({cmd}) });
+async function sendTask(cmd) {
+  const toast = document.getElementById('cmdToast');
+  try {
+    const res = await fetch('/api/task', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({cmd})
+    });
+    const d = await res.json();
+    if (toast) {
+      toast.style.color = d.ok ? '#4ade80' : '#f87171';
+      toast.textContent = d.message || (d.ok ? `已执行: ${cmd}` : `执行失败: ${cmd}`);
+    }
+  } catch (e) {
+    if (toast) {
+      toast.style.color = '#f87171';
+      toast.textContent = '请求大屏接口失败';
+    }
+  }
 }
 document.querySelectorAll('.pad .btn[data-v]').forEach(btn => {
   const v = parseFloat(btn.dataset.v), w = parseFloat(btn.dataset.w);
@@ -509,6 +572,7 @@ async function poll() {
     const res = await fetch('/api/state');
     const d = await res.json();
     document.getElementById('connBadge').textContent = d.pose ? `在线 (${d.pose.x}, ${d.pose.y})` : '等待定位 TF';
+    document.getElementById('shuttleBadge').style.display = d.task.shuttle_requested ? 'inline-block' : 'none';
     document.getElementById('taskState').textContent = d.task.label || '--';
     document.getElementById('taskSub').textContent = d.task.route ? `${d.task.route} · ${d.task.route_idx}/${d.task.route_total} · 第${d.task.cycle}圈` : '暂无运行路线';
     document.getElementById('velVal').textContent = `${d.vel.v.toFixed(2)} m/s`;
@@ -572,9 +636,12 @@ def make_handler(node: DashboardNode):
                 self._send(200, 'application/json', b'{"ok":true}')
             elif self.path == '/api/task':
                 cmd = str(data.get('cmd', '')).strip().lower()
-                if cmd in ('pause', 'resume', 'stop'):
-                    node.send_task_cmd(cmd)
-                self._send(200, 'application/json', b'{"ok":true}')
+                if cmd in ('pause', 'resume', 'stop', 'run_shuttle') or cmd.startswith('run_route:'):
+                    resp = node.send_task_cmd(cmd)
+                else:
+                    resp = {'ok': False, 'cmd': cmd, 'player_online': False, 'message': f'未知指令: {cmd}'}
+                body = json.dumps(resp, ensure_ascii=False).encode('utf-8')
+                self._send(200, 'application/json; charset=utf-8', body)
             else:
                 self._send(404, 'text/plain', b'Not Found')
 
@@ -585,7 +652,7 @@ def main():
     ap = argparse.ArgumentParser(description='DriveLab-roscar 展览大屏前端')
     ap.add_argument('--host', default='0.0.0.0')
     ap.add_argument('--port', type=int, default=8080)
-    ap.add_argument('--map-yaml', default='src/fishbot_nav2/maps/slam_clean_map.yaml')
+    ap.add_argument('--map-yaml', default='src/fishbot_nav2/maps/slam_with_bar.yaml')
     ap.add_argument('--routes-dir', default='demo_teach/routes')
     args, ros_args = ap.parse_known_args()
 

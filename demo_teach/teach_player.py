@@ -75,7 +75,7 @@ FIXED_DOCK_REVERSE = (
     {'x': -2.0216, 'y': -2.6151, 'yaw': -2.6144, 'reverse': True},
     {'x': -1.9122, 'y': -2.5591, 'yaw': -2.6341, 'reverse': True},
     {'x': -1.8015, 'y': -2.4935, 'yaw': -2.6379, 'reverse': True},
-    {'x': -1.749, 'y': -2.4645, 'yaw': -2.6379, 'reverse': True},
+    {'x': -1.7227, 'y': -2.45, 'yaw': -2.6379, 'reverse': True},
 )
 
 
@@ -141,6 +141,8 @@ def load_routes(routes_dir, fixed_dock=True):
             'name': os.path.basename(p),
             'points': pts,
             'events': events,
+            'use_recorded_speed': bool(doc.get('use_recorded_speed', False)),
+            'deck_exclude': bool(doc.get('deck_exclude', False)),
         })
     return routes
 
@@ -171,8 +173,22 @@ class TeachPlayer(Node):
         self.routes = load_routes(args.routes_dir, fixed_dock=bool(args.fixed_dock))
         if not self.routes:
             raise SystemExit(f'没有可用路线：{args.routes_dir}/route_*.json')
+        self.deck_routes = [r for r in self.routes if not r.get('deck_exclude', False)] or list(self.routes)
+        self.shuttle_routes = [
+            r for r in self.deck_routes
+            if any(ev.get('type') == 'shuttle' for ev in r.get('events', ()))
+        ]
+        self.route_map = {r['name']: r for r in self.routes}
+        self._queued_route = None
+        if getattr(args, 'route', ''):
+            r = self.route_map.get(args.route.strip())
+            if r is None:
+                raise SystemExit(f'未找到指定路线：{args.route}')
+            self._queued_route = r
+        self._shuttle_requested = False
+        self._shuttle_idx = 0
         self.get_logger().info(
-            f'载入 {len(self.routes)} 条路线：'
+            f'载入 {len(self.routes)} 条路线（参与日常抽选 {len(self.deck_routes)} 条）：'
             + ', '.join(r['name'] for r in self.routes))
         self._deck = []           # 洗牌牌堆
 
@@ -209,7 +225,8 @@ class TeachPlayer(Node):
         if args.announce:
             for name in ('start', 'light_wait', 'green', 'reverse', 'complete',
                          'obstacle', 'resume', 'turn', 'light_error',
-                         'pickup', 'dropoff', 'shuttle', 'charging'):
+                         'pickup', 'dropoff', 'shuttle', 'charging',
+                         'parallel_shuttle', 'dropoff_shuttle'):
                 with wave.open(os.path.join(args.audio_dir, name + '.wav'), 'rb') as wav:
                     if (wav.getnchannels(), wav.getsampwidth(), wav.getframerate()) != (1, 2, 16000):
                         raise ValueError('播报文件必须为 16kHz 单声道 PCM16 WAV')
@@ -253,6 +270,7 @@ class TeachPlayer(Node):
         self._event_i = 0
         self._seg_reverse = False
         self._seg_targets = []     # [(x, y)] 当前子段路径点
+        self._seg_speeds = []      # [v] 各路径点录制速度（可选）
         self._seg_i = 0            # 当前跟踪到的路径点下标
         self._final_yaw = None
         self._t0 = time.time()     # 当前圈开始时间（事件时间轴基准）
@@ -261,6 +279,7 @@ class TeachPlayer(Node):
         self._start_time = time.time()
         self._deal_next = 0.0
         self._stop_logged = False
+        self._last_v_cmd = 0.0
         self._timer = self.create_timer(0.05, self._tick)
 
     # -------------------------------------------------------------- 订阅
@@ -306,6 +325,29 @@ class TeachPlayer(Node):
             self._state = 'done'
             self._stop()
             self.get_logger().info('[任务] 收到停止指令，结束演示')
+        elif cmd == 'run_shuttle':
+            if not self.shuttle_routes:
+                self.get_logger().warning('[接驳] 没有包含 shuttle 事件的路线')
+                return
+            r = self.shuttle_routes[self._shuttle_idx % len(self.shuttle_routes)]
+            self._shuttle_idx += 1
+            self._shuttle_requested = True
+            self._queued_route = r
+            self.get_logger().info(f'[接驳] 收到接驳点行人打车请求，派发路线：{r["name"]}')
+            if self._state in ('idle', 'cycle_wait', 'done'):
+                self._plan_next = time.time()
+                self._state = 'idle'
+        elif cmd.startswith('run_route:'):
+            name = cmd.split(':', 1)[1].strip()
+            r = self.route_map.get(name)
+            if r is None:
+                self.get_logger().warning(f'[任务] 未找到指定路线：{name}')
+                return
+            self._queued_route = r
+            self.get_logger().info(f'[任务] 已预约专属路线：{name}')
+            if self._state in ('idle', 'cycle_wait', 'done'):
+                self._plan_next = time.time()
+                self._state = 'idle'
 
     def _fetch_pose(self):
         if self.pose_source == 'odom':
@@ -376,7 +418,7 @@ class TeachPlayer(Node):
     def _scan_blocked(self, v=None, w=0.0):
         if not self.use_scan or getattr(self, '_seg_reverse', False):
             return False
-        if self._scan is None or time.monotonic() - self._scan_at > 0.5:
+        if self._scan is None or time.monotonic() - self._scan_at > 1.2:
             return True
         scan = self._scan
         inc = float(scan.angle_increment)
@@ -411,8 +453,8 @@ class TeachPlayer(Node):
             ang_base = wrap_angle((scan.angle_min + i * inc) + yaw_off)
             px = self.laser_x + r * math.cos(ang_base)
             py = r * math.sin(ang_base)
-            # 前进时忽略严格位于车体后方（px < 0）的点，避免倒进充电位后被后墙卡住无法往前开出
-            if v > 0.0 and px < 0.0:
+            # 前进段（含原地对准下一前进点 v==0）忽略车体后方（px < 0）点，避免车尾/后墙卡住转弯
+            if not getattr(self, '_seg_reverse', False) and px < 0.0:
                 continue
             if any(math.hypot(px-cx, py-cy) < self.collision_radius for cx, cy in centers):
                 return True
@@ -470,17 +512,18 @@ class TeachPlayer(Node):
             tx, ty = self._seg_targets[min(self._seg_i + 2, len(self._seg_targets) - 1)]
             if wrap_angle(math.atan2(ty - y, tx - x) - yaw) < 0.0:
                 prefer = -1.0
-        for mag in (25.0, 40.0, 55.0, 75.0):
-            for sgn in (prefer, -prefer):
-                deg = sgn * mag
-                if self._direction_clear(math.radians(deg)):
-                    self._recovery_yaw = wrap_angle(yaw + math.radians(deg))
-                    self._recovery_until = time.monotonic() + 12.0
-                    self._avoid_bypass_s = 1.8
-                    self.get_logger().info(
-                        f'[避障绕行] 原地转向 {deg:+.0f}° 无障碍方向前进')
-                    self._announce('turn', 'recover_turn')
-                    return True
+        for check_dist in (0.42, 0.32):
+            for mag in (25.0, 40.0, 55.0, 75.0):
+                for sgn in (prefer, -prefer):
+                    deg = sgn * mag
+                    if self._direction_clear(math.radians(deg), check_dist=check_dist):
+                        self._recovery_yaw = wrap_angle(yaw + math.radians(deg))
+                        self._recovery_until = time.monotonic() + 12.0
+                        self._avoid_bypass_s = 1.8
+                        self.get_logger().info(
+                            f'[避障绕行] 原地转向 {deg:+.0f}° 无障碍方向前进')
+                        self._announce('turn', 'recover_turn')
+                        return True
         return False
 
     def _try_turn_recovery(self):
@@ -544,8 +587,12 @@ class TeachPlayer(Node):
 
     # -------------------------------------------------------------- 牌堆
     def _next_route(self):
+        if self._queued_route is not None:
+            r = self._queued_route
+            self._queued_route = None
+            return r
         if not self._deck:
-            self._deck = list(self.routes)
+            self._deck = list(self.deck_routes)
             random.shuffle(self._deck)
         return self._deck.pop()
 
@@ -570,7 +617,7 @@ class TeachPlayer(Node):
         if pose is None:
             self._stop()
             return
-        if self.use_scan and (self._scan is None or time.monotonic() - self._scan_at > 0.5):
+        if self.use_scan and (self._scan is None or time.monotonic() - self._scan_at > 1.2):
             self._stop()
             return
         if self._state == 'idle':
@@ -608,6 +655,7 @@ class TeachPlayer(Node):
             'route_idx': self._route_idx + self._seg_i,
             'route_total': len(self._route_points),
             'reverse': self._seg_reverse,
+            'shuttle_requested': bool(getattr(self, '_shuttle_requested', False)),
         }, ensure_ascii=False)
         self._status_pub.publish(msg)
 
@@ -643,6 +691,10 @@ class TeachPlayer(Node):
                                     key=lambda e: e.get('t', 0.0))
         self._route_idx = start_idx
         self._event_i = 0
+        # 若本轮是接驳打车派发，保持 _shuttle_requested=True 直到本圈结束；否则关闭
+        if not self._shuttle_requested or not any(
+                ev.get('type') == 'shuttle' for ev in self._route_events):
+            self._shuttle_requested = False
         if start_idx > 0:
             t_start = float(self._route_points[start_idx].get('t', 0.0))
             while self._event_i < len(self._route_events):
@@ -672,11 +724,14 @@ class TeachPlayer(Node):
         rev = bool(pts[self._route_idx].get('reverse', False))
         self._seg_reverse = rev
         seg = []
+        spds = []
         i = self._route_idx
         while i < len(pts) and bool(pts[i].get('reverse', False)) == rev:
             seg.append((float(pts[i]['x']), float(pts[i]['y'])))
+            spds.append(float(pts[i].get('v', 0.0)))
             i += 1
         self._seg_targets = seg
+        self._seg_speeds = spds
         self._seg_i = 0
         self.get_logger().info(
             f'[分段] {"倒车" if rev else "前进"} {len(seg)} 点 '
@@ -722,7 +777,7 @@ class TeachPlayer(Node):
             self._stop()
             if self._clear_since is None:
                 self._clear_since = time.monotonic()
-            if time.monotonic() - self._clear_since < 0.8:
+            if time.monotonic() - self._clear_since < 0.4:
                 return
             self._stop_logged = False
             self._clear_since = None
@@ -780,10 +835,21 @@ class TeachPlayer(Node):
         speed_cap = self.reverse_speed if rev else fwd_cap
 
         # 1) 找视距点
-        look = max(MIN_LOOKAHEAD, self.lookahead * speed_cap / max(self.max_speed, 1e-3))
-        look = max(look, MIN_LOOKAHEAD)
         i0 = self._seg_index_for_pose(x, y)
         self._seg_i = i0
+        use_rec = (
+            not rev
+            and self._active_speed is None
+            and (getattr(getattr(self, 'args', None), 'use_recorded_speed', False)
+                 or bool((getattr(self, '_route', None) or {}).get('use_recorded_speed', False)))
+        )
+        spds = getattr(self, '_seg_speeds', None)
+        if use_rec and spds and i0 < len(spds):
+            win = [s for s in spds[max(0, i0 - 2):min(len(spds), i0 + 3)] if s > 0.03]
+            if win:
+                speed_cap = clamp(sum(win) / len(win), 0.10, 0.50)
+        look = max(MIN_LOOKAHEAD, self.lookahead * speed_cap / max(self.max_speed, 1e-3))
+        look = max(look, MIN_LOOKAHEAD)
         target = None
         for i in range(i0, len(seg)):
             px, py = seg[i]
@@ -805,25 +871,35 @@ class TeachPlayer(Node):
             target_yaw = math.atan2(dy, dx)
             v = speed_cap
 
-        # 航向纠偏：大偏差时先原地转向对准，避免窄车道切内弯/甩外弯蹭墙
+        # 航向纠偏：大偏差时先原地转向对准；中偏差平滑降速，消除 20° 阶跃顿挫
         heading_err = wrap_angle(target_yaw - yaw)
-        if abs(heading_err) > math.radians(40.0):
+        abs_err = abs(heading_err)
+        if abs_err > math.radians(50.0):
             v = 0.0
             w = clamp(K_HEADING * heading_err, -1.5, 1.5)
             return v, w
 
         k_heading = K_HEADING * max(0.8, abs(v) / max(self.max_speed, 1e-3))
         w = clamp(k_heading * heading_err, -1.5, 1.5)
-        if abs(heading_err) > math.radians(20.0):
-            v *= 0.55
+        if abs_err > math.radians(15.0):
+            t_err = (abs_err - math.radians(15.0)) / math.radians(35.0)
+            v *= max(0.45, 1.0 - 0.55 * t_err)
 
-        # 距离越近越慢（倒车末端保留最低蠕行速度，避免地板静摩擦卡死无法停到底）
-        if dist < 0.35:
-            scale = clamp(dist / 0.35, 0.45, 1.0)
-            mag = abs(v) * scale
-            if rev:
-                mag = max(mag, min(abs(v), 0.04))
+        # 仅在接近本段终点（< 0.25m）时减速收尾，避免因 lookahead=0.24m 导致全程被打 7 折
+        end_dist = math.hypot(seg[-1][0] - x, seg[-1][1] - y)
+        if end_dist < 0.25:
+            scale = clamp(end_dist / 0.25, 0.45, 1.0)
+            mag = max(abs(v) * scale, min(abs(v), 0.04 if rev else 0.09))
             v = math.copysign(mag, v)
+        elif not rev and abs(v) > 1e-4:
+            v = max(v, 0.09)
+
+        # 速度斜坡平滑（每次控制周期最多变化 0.025 m/s），消除电机一下一下的顿挫
+        last_v = getattr(self, '_last_v_cmd', v)
+        if (v >= 0.0 and last_v >= 0.0) or (v <= 0.0 and last_v <= 0.0):
+            dv = clamp(v - last_v, -0.025, 0.025)
+            v = last_v + dv
+        self._last_v_cmd = v
 
         return v, w
 
@@ -844,19 +920,37 @@ class TeachPlayer(Node):
         self._event_i += 1
         etype = ev.get('type', 'dwell')
         if etype == 'parallel_start':
-            self._active_speed = self.parallel_speed
+            if not (self._route and self._route.get('use_recorded_speed', False)):
+                self._active_speed = self.parallel_speed
             self.get_logger().info(
-                f'[并行] 切换并行速度 {self.parallel_speed:.2f} m/s @ ({x:.2f},{y:.2f})')
+                f'[并行] 进入并行区间 @ ({x:.2f},{y:.2f})')
+            wait_s = float(ev.get('wait_s', 0.0))
+            speech_key = ev.get('speech') or ''
+            if wait_s > 0.0 or speech_key:
+                self._stop()
+                self._state = 'wait_event'
+                self._deadline = now + max(0.0, wait_s)
+                if wait_s > 0.0:
+                    self.get_logger().info(
+                        f'[并行] 停车等待 {wait_s:g}s @ ({x:.2f},{y:.2f})')
+                if speech_key and speech_key in self._speech_clips:
+                    self._announce(speech_key, 'wait_event')
+                return True
             return False
         if etype == 'overtake_start':
-            self._active_speed = self.overtake_speed
+            if not (self._route and self._route.get('use_recorded_speed', False)):
+                self._active_speed = self.overtake_speed
             self.get_logger().info(
-                f'[超车] 切换超车速度 {self.overtake_speed:.2f} m/s @ ({x:.2f},{y:.2f})')
+                f'[超车] 进入超车/被超区间 @ ({x:.2f},{y:.2f})')
             return False
         if etype == 'normal_speed':
             self._active_speed = None
             self.get_logger().info(
                 f'[常速] 恢复默认速度 {self.max_speed:.2f} m/s @ ({x:.2f},{y:.2f})')
+            return False
+
+        if etype == 'shuttle' and not getattr(self, '_shuttle_requested', False):
+            self.get_logger().info(f'[接驳] 接驳点无行人打车，不停靠直接通过 @ ({x:.2f},{y:.2f})')
             return False
 
         wait_s = float(ev.get('wait_s', EVENT_DEFAULT_WAIT.get(etype, 3.0)))
@@ -880,8 +974,9 @@ class TeachPlayer(Node):
             self._deadline = now + wait_s
             self.get_logger().info(
                 f'[事件] {etype} 刹停 {wait_s:g}s @ ({x:.2f},{y:.2f})')
-            if etype in self._speech_clips:
-                self._announce(etype, 'wait_event')
+            speech_key = ev.get('speech') or etype
+            if speech_key in self._speech_clips:
+                self._announce(speech_key, 'wait_event')
         return True
 
     def _tick_wait_event(self, now):
@@ -951,6 +1046,7 @@ class TeachPlayer(Node):
         err = wrap_angle(self._final_yaw - yaw)
         if abs(err) <= YAW_TOL_RAD:
             self._stop()
+            self._shuttle_requested = False
             self.get_logger().info(
                 f'[终点] 对准完成 yaw={yaw:.2f}（目标 {self._final_yaw:.2f}）')
             if self.max_cycles and self._cycle >= self.max_cycles:
@@ -984,16 +1080,19 @@ def parse_args(argv):
     ap.add_argument('--announce', action='store_true', help='通过小车扬声器先播报再执行')
     ap.add_argument('--align-start', action='store_true', help='起步前先沿下一段示教方向原地对准')
     ap.add_argument('--resume-nearest', action='store_true', help='从当前位置最近的路线点继续演示')
+    ap.add_argument('--route', default='', help='指定首圈直接运行的路线文件名（例如 route_4.json）')
     ap.add_argument('--audio-dir', default='demo_teach/audio', help='预合成播报 WAV 目录')
     ap.add_argument('--cycle-wait', type=float, default=15.0,
                     help='一圈结束后的停车等待（秒），默认 15')
-    ap.add_argument('--max-speed', type=float, default=0.22)
-    ap.add_argument('--reverse-speed', type=float, default=0.12)
-    ap.add_argument('--parallel-speed', type=float, default=0.18,
+    ap.add_argument('--max-speed', type=float, default=0.30)
+    ap.add_argument('--reverse-speed', type=float, default=0.15)
+    ap.add_argument('--use-recorded-speed', action='store_true',
+                    help='按录制时各路径点的实时速度 v 回放（适合跟车/并行/超车场景）')
+    ap.add_argument('--parallel-speed', type=float, default=0.24,
                     help='parallel_start 事件区间的巡航速度（m/s）')
-    ap.add_argument('--overtake-speed', type=float, default=0.28,
+    ap.add_argument('--overtake-speed', type=float, default=0.36,
                     help='overtake_start 事件区间的超车速度（m/s）')
-    ap.add_argument('--lookahead', type=float, default=0.22)
+    ap.add_argument('--lookahead', type=float, default=0.24)
     ap.add_argument('--laser-yaw-deg', type=float, default=158.0,
                     help='laser_link 相对 base_link 的安装偏航角（度），默认 158.0')
     ap.add_argument('--laser-x', type=float, default=0.10,
