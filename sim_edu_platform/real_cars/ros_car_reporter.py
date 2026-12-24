@@ -136,8 +136,13 @@ class RosCarBridgeNode(Node):
             pass
 
     def _transform_to_arena(self, x: float, y: float, yaw: float):
-        if self.args.map_1222:
-            # Inverse of roscar missions.yaml (CAD->map: rotate +12.4 deg then translate +0.585, -3.573)
+        if self.args.map_slam_clean:
+            # Verified slam_clean_map.yaml -> Yifu Hall CAD 1x [0..7.5] x [0..4.0] (mean error 14.7 cm)
+            a0 = math.radians(50.96)
+            c0, s0 = math.cos(a0), math.sin(a0)
+            x, y, yaw = c0 * x - s0 * y + 4.146, s0 * x + c0 * y + 7.039, yaw + a0
+        elif self.args.map_1222:
+            # Legacy 2026-12-22 map inverse (CAD->map: rotate +12.4 deg then translate +0.585, -3.573)
             dx, dy = x - 0.585, y + 3.573
             inv_a = math.radians(-12.4)
             ci, si = math.cos(inv_a), math.sin(inv_a)
@@ -252,6 +257,14 @@ class RosCarBridgeNode(Node):
         if self.pose is None:
             return
         tx, ty, tyaw = self._transform_to_arena(*self.pose)
+        local_calib = bool(
+            self.args.map_slam_clean
+            or self.args.map_1222
+            or self.args.offset_x
+            or self.args.offset_y
+            or self.args.offset_yaw
+            or abs(self.args.scale - 1.0) > 1e-6
+        )
         payload = {
             "id": self.args.id,
             "type": "ros",
@@ -262,6 +275,7 @@ class RosCarBridgeNode(Node):
             "v": round(self.speed, 3),
             "state": self.state_text,
             "frame": "arena_1x",
+            "calibrated": local_calib,
         }
         if self.battery is not None:
             payload["battery"] = self.battery
@@ -297,7 +311,8 @@ def main():
     parser.add_argument("--offset-x", type=float, default=0.0, help="X 原点偏移 (m)")
     parser.add_argument("--offset-y", type=float, default=0.0, help="Y 原点偏移 (m)")
     parser.add_argument("--offset-yaw", type=float, default=0.0, help="航向角偏移 (deg)")
-    parser.add_argument("--map-1222", action="store_true", help="自动应用 2026-12-22 扫图逆变换 (map -> 逸夫楼 CAD 1x)")
+    parser.add_argument("--map-slam-clean", action="store_true", help="自动应用 slam_clean_map.yaml 逆变换 (map -> 逸夫楼 CAD 1x)")
+    parser.add_argument("--map-1222", action="store_true", help="[旧图] 自动应用 2026-12-22 扫图逆变换 (map -> 逸夫楼 CAD 1x)")
     args = parser.parse_args()
 
     rclpy.init()

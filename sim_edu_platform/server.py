@@ -363,7 +363,6 @@ def _forward_cmd_to_rc_car(cmd: dict):
 
 
 def _rc_link_worker(stop_evt: threading.Event):
-    import math
     tick = 0
     cached_nav = {}
     cached_auto = {}
@@ -371,8 +370,6 @@ def _rc_link_worker(stop_evt: threading.Event):
         tick += 1
         with RC_LINK_LOCK:
             base = RC_LINK_CFG["url"].rstrip("/")
-            ox, oy = float(RC_LINK_CFG["offset_x"]), float(RC_LINK_CFG["offset_y"])
-            oyaw = math.radians(float(RC_LINK_CFG["offset_yaw_deg"]))
         try:
             # Prefer lightweight /api/fast_pose (VoxGuard); fallback to /api/status
             pose = {}
@@ -403,10 +400,6 @@ def _rc_link_worker(stop_evt: threading.Event):
             px = float(pose.get("x", 0.0) or 0.0)
             py = float(pose.get("y", 0.0) or 0.0)
             pyaw = float(pose.get("yaw", 0.0) or 0.0)
-            ca, sa = math.cos(oyaw), math.sin(oyaw)
-            tx = ca * px - sa * py + ox
-            ty = sa * px + ca * py + oy
-            tyaw = pyaw + oyaw
 
             v_nav = abs(float(cached_nav.get("vx", 0.0) or 0.0))
             v_auto = abs(float(cached_auto.get("linear", 0.0) or 0.0))
@@ -422,10 +415,11 @@ def _rc_link_worker(stop_evt: threading.Event):
                 st = "手动待命"
             else:
                 st = "已直连" if pose.get("available") else "等待定位"
+            # Calibration (SLAM -> Yifu CAD 1x) is applied once inside _update_real_car via calibration.json
             _update_real_car({
                 "id": "rc_car", "type": "rc", "name": "RC车 (C63A)",
-                "x": tx, "y": ty, "yaw": tyaw, "v": v, "state": st, "frame": "arena_1x",
-            })
+                "x": px, "y": py, "yaw": pyaw, "v": v, "state": st, "frame": "arena_1x",
+            }, apply_calib=True)
             with RC_LINK_LOCK:
                 rt = cached_nav.get("route") or {}
                 ts_tl = cached_nav.get("tl_state") or {}
@@ -458,9 +452,17 @@ def _configure_rc_link(body: dict) -> dict:
             if not u.startswith(("http://", "https://")):
                 u = "http://" + u
             RC_LINK_CFG["url"] = u.rstrip("/")
-        for k in ("offset_x", "offset_y", "offset_yaw_deg"):
+        calib_updates = {}
+        for k, ck in (("offset_x", "dx"), ("offset_y", "dy"), ("offset_yaw_deg", "dyaw_deg")):
             if k in body and body[k] is not None:
                 RC_LINK_CFG[k] = float(body[k])
+                calib_updates[ck] = float(body[k])
+        if calib_updates:
+            with REAL_CARS_LOCK:
+                cur = REAL_CAR_OFFSETS.setdefault("rc_car", {"dx": 6.166, "dy": 0.937, "dyaw_deg": -116.8})
+                for ck, val in calib_updates.items():
+                    cur[ck] = round(val, 3 if ck != "dyaw_deg" else 2)
+                _save_calibration()
         enable = bool(body.get("enabled", RC_LINK_CFG["enabled"]))
         RC_LINK_CFG["enabled"] = enable
         running = bool(RC_LINK_THREAD and RC_LINK_THREAD.is_alive() and not RC_LINK_STOP.is_set())
@@ -741,8 +743,11 @@ REAL_CAR_DEFAULTS = {
 
 CALIB_FILE = os.path.join(WEB_DIR, "real_cars", "calibration.json")
 REAL_CAR_OFFSETS = {
-    "ros_car": {"dx": 0.0, "dy": 0.0, "dyaw_deg": 0.0},
-    "rc_car": {"dx": 0.0, "dy": 0.0, "dyaw_deg": 0.0},
+    # Pre-calibrated SLAM -> Yifu Hall CAD 1x [0..7.5] x [0..4.0] transforms:
+    # - ros_car: slam_clean_map.yaml fitted against Yifu Hall lanes & route_1..3 (mean error 14.7 cm)
+    # - rc_car:  map_20261222_155110 confirmed ros_origin=[3.616848, -5.081378, 2.038545] (mean error 16.5 cm)
+    "ros_car": {"dx": 4.146, "dy": 7.039, "dyaw_deg": 50.96},
+    "rc_car": {"dx": 6.166, "dy": 0.937, "dyaw_deg": -116.8},
     "duck_bot": {"dx": 0.0, "dy": 0.0, "dyaw_deg": 0.0},
 }
 
@@ -1554,7 +1559,7 @@ class SimEduHandler(http.server.BaseHTTPRequestHandler):
             raw = self.rfile.read(length) if length > 0 else b"{}"
             try:
                 body = json.loads(raw.decode("utf-8", errors="replace"))
-                entry = _update_real_car(body)
+                entry = _update_real_car(body, apply_calib=not bool(body.get("calibrated")))
                 pending = _pop_real_car_cmds(entry["id"])
                 self._send_json(200, {"ok": True, "car": entry, "pending_commands": pending})
             except Exception as exc:
